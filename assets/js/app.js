@@ -371,6 +371,7 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 '.arow .nm{flex:1 1 200px;min-width:150px}.arow .bt{display:flex;flex-wrap:wrap;gap:6px}'+
 '.sugt{font-size:11px;color:#0b7bc4;font-weight:600}.rt{font-size:12px;font-weight:700;padding:2px 8px;border-radius:12px;display:inline-block;margin-top:2px}'+
 '.att-sticky{position:sticky;bottom:0;z-index:5}@media print{.att-sticky{display:none}}'+
+'.att-rh{width:100%;border:0;background:transparent;color:inherit;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:background .2s}.att-rh:hover,.att-rh:focus{background:rgba(63,106,216,.07);outline:none}.att-rh[aria-expanded=false]{border-bottom:0}.att-chev{transition:transform .2s}'+
 '</style>');
 
 const AST={P:{l:'Có mặt',f:'Có mặt',ic:'fa-check'},L:{l:'Trễ',f:'Trễ',ic:'fa-clock'},E:{l:'Có phép',f:'Vắng có phép',ic:'fa-envelope-open'},U:{l:'Không phép',f:'Vắng không phép',ic:'fa-user-times'}};
@@ -381,7 +382,7 @@ const dateOf=s=>{const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[
 const WDN=['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
 const dayTab=s=>{const w=dateOf(s).getDay();return w===6?'t7':w===0?'cn':'w'};   // khớp 3 tab của ROOMS2
 const attPin=()=>ADM||STF;
-const AT={date:isoD(new Date()),s:new Date().getHours()<12?'S':'C',rows:[],ld:'',cur:{},dirty:false,err:'',who:LS('vltl_att_who','')||''};
+const AT={date:isoD(new Date()),s:new Date().getHours()<12?'S':'C',rows:[],ld:'',open:{},cur:{},dirty:false,err:'',who:LS('vltl_att_who','')||''};
 const sesName=s=>s==='S'?'Sáng':'Chiều';
 
 /* --- Đăng nhập: một ô mật khẩu, máy chủ tự xác định Quản trị viên / Nhân viên khoa --- */
@@ -455,17 +456,20 @@ function attDraw(){
  let mp=0,md=0;L.forEach(e=>{const o=st[e.k];if(o){mp+=o.P+o.L;md+=o.P+o.L+o.U}});
  const W=(ic,c,n,l)=>`<div class="col-6 col-md-4 col-xl-2"><div class="card widget"><div class="wi ${c}"><i class="fas ${ic}"></i></div><div><div class="wn">${n}</div><div class="wl">${l}</div></div></div></div>`;
  sum.innerHTML=`<div class="row">${W('fa-check','s-ok',cnt.P,'Có mặt')}${W('fa-clock','s-wa',cnt.L,'Trễ')}${W('fa-envelope-open','s-in',cnt.E,'Vắng có phép')}${W('fa-user-times','s-no',cnt.U,'Vắng không phép')}${W('fa-hourglass-half','s-pr',cnt.N,'Chưa điểm danh')}${W('fa-percentage','s-ok',md?Math.round(mp/md*100)+'%':'—','Chuyên cần tháng '+mo)}</div>
- <div class="card no-print"><div class="card-body d-flex flex-wrap align-items-center" style="gap:8px"><b>Cả buổi:</b>${AK.map(s=>`<button type="button" class="ab sm ${s}" data-bulk="${s}" data-scope="all"><i class="fas ${AST[s].ic}"></i>${AST[s].f} tất cả</button>`).join('')}<button type="button" class="ab sm" data-bulk="" data-scope="all">Xóa chọn</button><label class="mb-0 ml-auto"><input type="checkbox" id="att-ow"> Ghi đè cả người đã chọn</label></div></div>`;
+ <div class="card no-print"><div class="card-body d-flex flex-wrap align-items-center" style="gap:8px"><b>Cả buổi:</b>${AK.map(s=>`<button type="button" class="ab sm ${s}" data-bulk="${s}" data-scope="all"><i class="fas ${AST[s].ic}"></i>${AST[s].f} tất cả</button>`).join('')}<button type="button" class="ab sm" data-bulk="" data-scope="all">Xóa chọn</button><button type="button" class="ab sm" data-rt-all="1"><i class="fas fa-expand-alt"></i> Mở / thu gọn tất cả</button><label class="mb-0 ml-auto"><input type="checkbox" id="att-ow"> Ghi đè cả người đã chọn</label></div></div>`;
  const row=e=>{const c=AT.cur[e.k]||{},p=pct(st[e.k]),o=st[e.k]||{P:0,L:0,E:0,U:0},
   rate=p==null?'<span class="rt text-muted">—</span>':`<span class="rt" style="background:${rtCol(p)}22;color:${rtCol(p)}" title="Tháng ${mo}: Có mặt ${o.P} · Trễ ${o.L} · Có phép ${o.E} · Không phép ${o.U}">Chuyên cần ${p}%</span>`;
   return `<div class="arow"><div class="nm"><b>${esc(role(e.x)+' '+e.x.n)}</b>${e.note?` <small class="text-muted">${esc(e.note)}</small>`:''}${c.sug?' <span class="sugt">gợi ý: có đơn xin nghỉ phép</span>':''}<div>${rate}</div></div>
   <div class="bt">${AK.map(s=>`<button type="button" class="ab ${s} ${c.s===s?'on':''}" data-st="${s}" data-k="${esc(e.k)}" aria-pressed="${c.s===s}" aria-label="${AST[s].f} – ${esc(e.x.n)}"><i class="fas ${AST[s].ic}"></i>${AST[s].l}</button>`).join('')}</div>
   ${c.s&&c.s!=='P'?`<input class="form-control form-control-sm" style="max-width:200px" data-note="${esc(e.k)}" placeholder="Ghi chú / lý do" value="${esc(c.note||'')}" aria-label="Ghi chú">`:''}</div>`};
- const cards=RAI.map(([id,name])=>{const es=L.filter(e=>e.room===id);if(!es.length)return'';const rc={P:0,L:0,E:0,U:0,N:0};es.forEach(e=>{const c=AT.cur[e.k];c&&c.s?rc[c.s]++:rc.N++});
-  return `<div class="card"><div class="card-header"><span>${esc(name)} <span class="badge badge-pill bg-ok">${es.length}</span></span><span class="text-muted" style="font-size:12px;font-weight:400;text-transform:none">CM ${rc.P} · Trễ ${rc.L} · Phép ${rc.E} · KP ${rc.U} · Chưa ${rc.N}</span></div><div class="card-body pt-2"><div class="d-flex flex-wrap align-items-center no-print" style="gap:6px"><small class="text-muted">Cả phòng:</small>${AK.map(s=>`<button type="button" class="ab sm ${s}" data-bulk="${s}" data-scope="${esc(id)}">${AST[s].l}</button>`).join('')}<button type="button" class="ab sm" data-bulk="" data-scope="${esc(id)}">Xóa</button></div>${es.map(row).join('')}</div></div>`}).join('');
+ const cards=RAI.map(([id,name])=>{const es=L.filter(e=>e.room===id);if(!es.length)return'';const op=!!AT.open[id],rc={P:0,L:0,E:0,U:0,N:0};es.forEach(e=>{const c=AT.cur[e.k];c&&c.s?rc[c.s]++:rc.N++});
+  return `<div class="card"><button type="button" class="card-header att-rh" data-rt="${esc(id)}" aria-expanded="${op}" aria-controls="att-r-${esc(id)}"><span>${esc(name)} <span class="badge badge-pill bg-ok">${es.length}</span></span><span class="d-flex align-items-center" style="gap:10px"><span class="text-muted" style="font-size:12px;font-weight:400;text-transform:none">CM ${rc.P} · Trễ ${rc.L} · Phép ${rc.E} · KP ${rc.U} · Chưa ${rc.N}</span><i class="fas ${op?'fa-chevron-up':'fa-chevron-down'} att-chev"></i></span></button><div class="card-body pt-2" id="att-r-${esc(id)}" ${op?'':'hidden'}><div class="d-flex flex-wrap align-items-center no-print" style="gap:6px"><small class="text-muted">Cả phòng:</small>${AK.map(s=>`<button type="button" class="ab sm ${s}" data-bulk="${s}" data-scope="${esc(id)}">${AST[s].l}</button>`).join('')}<button type="button" class="ab sm" data-bulk="" data-scope="${esc(id)}">Xóa</button></div>${es.map(row).join('')}</div></div>`}).join('');
  g.innerHTML=(AT.err?`<div class="alert alert-warning">${esc(AT.err)}</div>`:'')+(cards||`<div class="alert alert-primary">Chưa có học viên được phân phòng cho ${WDN[dateOf(AT.date).getDay()]} (tab “${TABS[dayTab(AT.date)]}”) ở buổi ${sesName(AT.s)}. Vào <a href="#/phanphong">Danh sách phân phòng</a>, chọn đúng tab rồi kéo học viên vào phòng.</div>`)}
 
 /* --- Thao tác --- */
+function attToggle(id){AT.open[id]=!AT.open[id];const op=AT.open[id],b=$$('[data-rt]').find(x=>x.dataset.rt===id),body=document.getElementById('att-r-'+id);if(!b||!body)return;
+ body.hidden=!op;b.setAttribute('aria-expanded',String(op));const c=b.querySelector('.att-chev');if(c)c.className='fas att-chev '+(op?'fa-chevron-up':'fa-chevron-down')}
+function attToggleAll(){const ids=[...new Set(attRoster(AT.date,AT.s).map(e=>e.room))],anyClosed=ids.some(id=>!AT.open[id]);ids.forEach(id=>AT.open[id]=anyClosed);attDraw()}
 function setSt(k,s){
  const c=AT.cur[k]||{};AT.cur[k]=c.s===s?{s:'',note:'',touched:true}:{s,note:s==='P'?'':(c.note||''),touched:true};
  attDirty(true);const y=scrollY;attDraw();scrollTo(0,y);
@@ -563,6 +567,8 @@ R.attend=async()=>{
  const out=$('#att-out');if(out)out.onclick=()=>{audit('Nhân viên khoa thoát','Nhân viên khoa');STF='';try{sessionStorage.removeItem('vltl_stf')}catch(e){}toast('Đã thoát');location.hash='#/'};
  const root=$('#att-root');
  root.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.rt!==undefined)return attToggle(t.dataset.rt);
+  if(t.dataset.rtAll!==undefined)return attToggleAll();
   if(t.dataset.st)return setSt(t.dataset.k,t.dataset.st);
   if(t.dataset.bulk!==undefined&&t.dataset.scope)return bulk(t.dataset.scope,t.dataset.bulk);
   if(t.dataset.ss)return attGo(null,t.dataset.ss);
