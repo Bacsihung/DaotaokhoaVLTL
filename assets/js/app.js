@@ -18,11 +18,16 @@ const ICON={home:'fa-home',rules:'fa-book',rooms:'fa-th-large',user:'fa-user-md'
 async function api(p,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{const u=API+'?'+new URLSearchParams({token:TOKEN,origin:location.origin,_t:Date.now(),...p});
   const r=await fetch(u,{cache:'no-store',signal:c.signal,...(body?{method:'POST',body:JSON.stringify(body)}:{})});return await r.json()}finally{clearTimeout(t)}}
-async function pull(){if(!OK)return;
- const [c,t]=await Promise.allSettled([api({action:'config'}),api({action:'tree'})]);
- if(c.status==='fulfilled'&&!c.value.error){const v=c.value;open=v.open||{};const mm=v.meta||{};META=mm.meta||{};REMOVED=mm.removed||[];EXTRA=mm.extra||[];if(v.students?.length&&!STU_SRC)STU_RAW=v.students;students=STU_RAW.concat(EXTRA).filter(x=>REMOVED.indexOf(skey(x))<0);if(v.rooms2&&Date.now()>RM_LOCK)ROOMS2=v.rooms2;SV('open',open);mergeNotifs(v.notifs);ERR=''}
+async function pull(fresh){if(!OK)return;
+ const fast=fresh?Promise.resolve(false):loadStudentsFast();   // tải Excel học viên song song với config/tree (dùng ID file đã nhớ)
+ const [c,t]=await Promise.allSettled([api({action:'config'}),api(fresh?{action:'tree',fresh:1}:{action:'tree'})]);
+ if(c.status==='fulfilled'&&!c.value.error){const v=c.value;open=v.open||{};const mm=v.meta||{};META=mm.meta||{};REMOVED=mm.removed||[];EXTRA=mm.extra||[];if(v.students?.length&&!STU_SRC)STU_RAW=v.students;students=STU_RAW.concat(EXTRA).filter(x=>REMOVED.indexOf(skey(x))<0);if(v.rooms2&&Date.now()>RM_LOCK)ROOMS2=v.rooms2;SV('open',open);mergeNotifs(v.notifs);ERR='';homeChartRefresh()}
  else ERR=String(c.reason?.message||c.value?.error||'lỗi kết nối');
- if(t.status==='fulfilled'&&t.value.files){FILES=t.value.files;await loadStudents()}}
+ if(t.status==='fulfilled'&&t.value.files){FILES=t.value.files;const okF=await fast,L=stuFiles()[0];if(!okF||(L&&L.id!==LS('vltl_stu_fid','')))await loadStudents()}}
+const stuFiles=()=>FILES.filter(f=>(/spreadsheet|excel/i.test(f.mime)||/\.xlsx?$/i.test(f.name))&&/(^| )(ds sv|ds hoc vien|danh sach sinh vien|danh sach hoc vien)( |$)/.test(nz(f.name))).sort((a,b)=>(b.modified||0)-(a.modified||0));
+async function loadStudentsFast(){const id=LS('vltl_stu_fid','');if(!OK||!id||typeof XLSX==='undefined')return false;
+ try{const r=await api({action:'file',id});if(r.error)throw new Error(r.error);const wb=XLSX.read(r.b64,{type:'base64'}),o=parseStu(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));if(!o.length)throw new Error('empty');STU_RAW=o;STU_SRC=r.name||'DS SV';STU_ERR='';rebuildStu();homeChartRefresh();return true}
+ catch(e){try{localStorage.removeItem('vltl_stu_fid')}catch(x){}return false}}
 
 /* ===== Tiện ích UI ===== */
 function toast(m,bad,undo){const d=document.createElement('div');d.className='toast-i'+(bad?' bad':'');d.setAttribute('role','status');
@@ -206,7 +211,7 @@ R.admin=async sec=>{if(!ADM&&!(await login()))return location.hash='#/';
  $$('[data-dl]',view).forEach(b=>b.onclick=()=>dlr(+b.dataset.dl));$$('[data-xe]',view).forEach(b=>b.onclick=()=>expEnd(b.dataset.xe));$$('[data-lv]',view).forEach(b=>b.onclick=()=>editLeave(b.dataset.lv));
  $('[data-x]',view).onclick=()=>{const H=['STT','Họ tên','Ngày sinh','Đối tượng','Giai đoạn','Bộ đề','Từ ngày','Đến ngày','Số câu đúng','Tổng số câu','Điểm','Thời điểm nộp'],ws=XLSX.utils.aoa_to_sheet([H,...results.map((r,i)=>[i+1,r.n,r.d,r.t,r.ph,r.set,r.from,r.to,r.ok,r.tot,r.sc,r.at])]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'KetQuaThi');XLSX.writeFile(wb,'ket_qua_thi_VLTL.xlsx');audit('Xuất Excel toàn bộ kết quả thi')};
  $('#lgx').onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([['Thời gian','Ai','Làm gì'],...LS(AUD,[]).slice().reverse().map(e=>[e.t,e.w,e.a])]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'NhatKy');XLSX.writeFile(wb,'nhat_ky_thao_tac_VLTL.xlsx');audit('Xuất nhật ký thao tác')};
- $('#rl').onclick=()=>pull().then(()=>{toast('Đã tải lại dữ liệu Drive');R.admin()});
+ $('#rl').onclick=()=>pull(true).then(()=>{toast('Đã tải lại dữ liệu Drive');R.admin()});
  $('#imp').onchange=e=>{const f=e.target.files[0];if(!f||typeof XLSX==='undefined')return;f.arrayBuffer().then(b=>{const wb=XLSX.read(b),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false}).slice(1).filter(r=>r[0]);STU_RAW=rows.map(r=>({n:r[0],d:r[1],from:r[2],to:r[3],room:r[4],t:r[5]}));SV('sv',STU_RAW);rebuildStu();if(OK)api({action:'saveStudents'},{pin:ADM,students:STU_RAW});audit('Nhập danh sách học viên từ Excel ('+rows.length+' dòng)');toast('Đã nhập '+rows.length+' dòng');R.admin('hoc-vien')})};
  $('#lo').onclick=()=>{audit('Thoát quản trị');ADM='';try{sessionStorage.removeItem('vltl_adm')}catch(e){}buildMenu();toast('Đã thoát quản trị');location.hash='#/'};
  $$('[data-tg]',view).forEach(b=>b.onclick=()=>toggleSec(b.dataset.tg));
@@ -291,7 +296,7 @@ function parseStu(rows){let h=-1;for(let i=0;i<rows.length;i++){if(rows[i].some(
   out.push({n,d:String(r[cD]||'').trim(),phone:ph,cccd:cC>=0?String(r[cC]||'').replace(/\s/g,''):'',t:String(r[cT]||'').replace(/\s+/g,' ').trim(),room:String(r[cR]||'').trim(),tg,from:m?m[1]:'',to:m?m[2]:'',note:cK.map(k=>String(r[k]||'').replace(/\s+/g,' ').trim()).filter(x=>x).join('; ')})}return out}
 async function loadStudents(){if(!OK||!FILES.length||typeof XLSX==='undefined')return;
  const L=FILES.filter(f=>(/spreadsheet|excel/i.test(f.mime)||/\.xlsx?$/i.test(f.name))&&/(^| )(ds sv|ds hoc vien|danh sach sinh vien|danh sach hoc vien)( |$)/.test(nz(f.name))).sort((a,b)=>(b.modified||0)-(a.modified||0));if(!L.length){STU_SRC='';return}
- try{const r=await api({action:'file',id:L[0].id});if(r.error)throw new Error(r.error);const wb=XLSX.read(r.b64,{type:'base64'}),o=parseStu(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));if(!o.length)throw new Error('Không đọc được học viên (dòng tiêu đề cần có “Họ và tên”)');STU_RAW=o;STU_SRC=L[0].name;STU_ERR='';rebuildStu()}catch(e){STU_ERR=String(e.message||e)}}
+ try{const r=await api({action:'file',id:L[0].id});if(r.error)throw new Error(r.error);const wb=XLSX.read(r.b64,{type:'base64'}),o=parseStu(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));if(!o.length)throw new Error('Không đọc được học viên (dòng tiêu đề cần có “Họ và tên”)');STU_RAW=o;STU_SRC=L[0].name;SV('vltl_stu_fid',L[0].id);STU_ERR='';rebuildStu();homeChartRefresh()}catch(e){STU_ERR=String(e.message||e)}}
 /* --- Xuất kết quả cuối đợt, tải đề thi --- */
 const periodText=(f,t)=>f&&t?'Từ ngày '+f+' đến ngày '+t:f?'Từ ngày '+f:t?'Đến ngày '+t:'';
 function scoreFor(name,obj){const l=results.filter(r=>norm(r.n)===norm(name)&&nobj(r.t)===obj&&r.type!=='wheel'&&r.sc!=null&&r.sc!=='—');return l.length?l[l.length-1].sc:''}
@@ -682,8 +687,13 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 '@keyframes hcUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes hcSpin{from{opacity:0;transform:rotate(-50deg) scale(.85)}to{opacity:1;transform:none}}'+
 '@media (prefers-reduced-motion:reduce){.hc-br,.hc-donut{animation:none}.hc-lg,.hc-br,.hc-s{transition:none}}'+
 '</style>');
-const HC_COL=['#3f6ad8','#3ac47d','#f7b924','#794c8a'],HC={mode:LS('vltl_hc_mode','bar')};   // màu lấy từ theme: primary / success / warning / tím hero
-function hcData(){const c=SUBJ.map(()=>0);students.forEach(s=>{const i=SUBJ.indexOf(nobj(s.t));c[i>=0?i:SUBJ.length-1]++});return SUBJ.map((n,i)=>({i,n,v:c[i],c:HC_COL[i%HC_COL.length]}))}
+const HC_COL=['#3f6ad8','#3ac47d','#f7b924','#794c8a'],HC={mode:LS('vltl_hc_mode','bar'),done:false,sig:''};   // màu lấy từ theme: primary / success / warning / tím hero
+function hcData(){let c=SUBJ.map(()=>0);   // đếm từ danh sách; lưu riêng SỐ ĐẾM vào localStorage để lần sau hiện ngay (không lưu họ tên/SĐT)
+ if(students.length){students.forEach(s=>{const i=SUBJ.indexOf(nobj(s.t));c[i>=0?i:SUBJ.length-1]++});try{localStorage.setItem('vltl_hc_counts',JSON.stringify(c))}catch(e){}}
+ else{const k=LS('vltl_hc_counts',null);if(Array.isArray(k)&&k.length===SUBJ.length)c=k}
+ return SUBJ.map((n,i)=>({i,n,v:c[i],c:HC_COL[i%HC_COL.length]}))}
+const hcLoading=D=>OK&&!HC.done&&!D.some(d=>d.v>0),hcSig=D=>JSON.stringify(D.map(d=>d.v))+(hcLoading(D)?'L':'');
+function homeChartRefresh(){const c=$('#hc-card');if(!c)return;const D=hcData();if(hcSig(D)===HC.sig)return;c.outerHTML=homeChartHTML();homeChartBind()}
 function hcBar(D){const W=420,H=250,L=34,Rt=12,T=28,B=46,iw=W-L-Rt,ih=H-T-B,mx=Math.max(...D.map(d=>d.v),1),
  step=mx<=5?1:mx<=10?2:mx<=50?10:mx<=100?20:Math.ceil(mx/5/10)*10,top=Math.ceil(mx/step)*step||step,y=v=>T+ih-v/top*ih,slot=iw/D.length,bw=Math.min(54,slot*.6);
  let g='';for(let t=0;t<=top;t+=step)g+=`<line class="hc-grid" x1="${L}" x2="${W-Rt}" y1="${y(t)}" y2="${y(t)}"/><text class="hc-t" x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
@@ -692,9 +702,9 @@ function hcBar(D){const W=420,H=250,L=34,Rt=12,T=28,B=46,iw=W-L-Rt,ih=H-T-B,mx=M
 function hcDonut(D,tot){const r=78,sw=34,C=2*Math.PI*r,act=D.filter(d=>d.v>0);let off=0;
  const segs=tot?act.map(d=>{const len=d.v/tot*C,gap=act.length>1?2:0,el=`<a class="hc-sa" href="#/doituong/${d.i}" data-i="${d.i}" aria-label="${esc(d.n)}: ${d.v} học viên"><circle class="hc-s" cx="120" cy="120" r="${r}" fill="none" stroke="${d.c}" stroke-width="${sw}" stroke-dasharray="${len-gap} ${C-len+gap}" stroke-dashoffset="${-off}" transform="rotate(-90 120 120)"/></a>`;off+=len;return el}).join(''):`<circle cx="120" cy="120" r="${r}" fill="none" stroke="var(--bd)" stroke-width="${sw}"/>`;
  return `<svg viewBox="0 0 240 240" role="img" aria-label="Biểu đồ tròn số học viên theo nhóm"><g class="hc-donut">${segs}</g><text id="hc-cn" x="120" y="126" text-anchor="middle" style="font-size:32px;font-weight:700;fill:currentColor">${tot}</text><text id="hc-cl" class="hc-t" x="120" y="148" text-anchor="middle">Tổng học viên</text></svg>`}
-function homeChartHTML(){const D=hcData(),tot=D.reduce((a,d)=>a+d.v,0),bar=HC.mode!=='pie';
+function homeChartHTML(){const D=hcData(),tot=D.reduce((a,d)=>a+d.v,0),bar=HC.mode!=='pie',ld=hcLoading(D);HC.sig=hcSig(D);
  return `<div class="card" id="hc-card"><div class="card-header"><span>Số học viên theo nhóm <span class="badge badge-pill bg-ok">${tot}</span></span><div class="btn-group" role="group" aria-label="Kiểu biểu đồ"><button type="button" class="btn btn-sm ${bar?'btn-primary':'btn-soft'}" id="hc-bar" aria-pressed="${bar}"><i class="fas fa-chart-bar"></i> Cột</button><button type="button" class="btn btn-sm ${bar?'btn-soft':'btn-primary'}" id="hc-pie" aria-pressed="${!bar}"><i class="fas fa-chart-pie"></i> Tròn</button></div></div>
- <div class="card-body"><div class="row align-items-center"><div class="col-lg-7 mb-3"><div class="hc-wrap" id="hc-wrap">${bar?hcBar(D):hcDonut(D,tot)}<div class="hc-tip" id="hc-tip" role="status"></div></div></div>
+ <div class="card-body"><div class="row align-items-center"><div class="col-lg-7 mb-3"><div class="hc-wrap" id="hc-wrap">${ld?'<div class="sk" style="height:240px"></div>':bar?hcBar(D):hcDonut(D,tot)}<div class="hc-tip" id="hc-tip" role="status"></div></div></div>
  <div class="col-lg-5">${D.map(d=>`<a class="hc-lg" href="#/doituong/${d.i}" data-i="${d.i}" style="--c:${d.c}"><span class="hc-dot" style="background:${d.c}"></span><span class="hc-ln">${esc(d.n)}</span><b>${d.v}</b><small class="text-muted">${tot?Math.round(d.v/tot*100):0}%</small></a>`).join('')}
  <p class="text-muted small mb-0">Bấm vào cột, nhóm hoặc dòng bên trên để mở trang của đối tượng đó.${tot?'':' Chưa có dữ liệu học viên (danh sách đang tải hoặc chưa được nhập).'}</p></div></div></div></div>`}
 function homeChartBind(){const card=$('#hc-card');if(!card)return;const D=hcData(),tot=D.reduce((a,d)=>a+d.v,0),w=$('#hc-wrap'),tip=$('#hc-tip'),cn=$('#hc-cn'),cl=$('#hc-cl');
@@ -721,6 +731,6 @@ addEventListener('hashchange',route);
 
 /* ===== Khởi động: skeleton → tải dữ liệu → hiển thị ===== */
 route();
-pull().catch(()=>{}).finally(()=>{if(!S.tm&&!/^#\/thi/.test(location.hash)&&(ADM||(!/^#\/quantri/.test(location.hash)&&(STF||!/^#\/diemdanh/.test(location.hash)))))route();flush();flushLeaves();bellUpdate()});
+pull().catch(()=>{}).finally(()=>{HC.done=true;if(!S.tm&&!/^#\/thi/.test(location.hash)&&(ADM||(!/^#\/quantri/.test(location.hash)&&(STF||!/^#\/diemdanh/.test(location.hash)))))(/^#?\/?$/.test(location.hash)?homeChartRefresh():route());flush();flushLeaves();bellUpdate()});
 setInterval(()=>{if(document.visibilityState==='visible'&&OK&&!S.tm&&!DRAG&&Date.now()>RM_LOCK&&!document.querySelector('.md')&&/^#\/(doituong|phanphong)/.test(location.hash))pull().then(route)},30000);
 })();
