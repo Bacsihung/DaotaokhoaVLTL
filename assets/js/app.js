@@ -86,7 +86,7 @@ R.home=()=>{head('fa-home','Bảng điều khiển','Quản lý đào tạo họ
  <div class="row">${LEAD.map(l=>`<div class="col-md-6 col-xl-3"><div class="card lead-card"><div class="card-body"><small class="text-muted">${l[0]}</small><b>${l[1]}</b></div></div></div>`).join('')}</div>
  <div class="row"><div class="col-md-6"><a class="card link" href="#/noiquy" style="text-decoration:none"><div class="card-body"><h5><i class="fas fa-book text-primary"></i> Nội quy</h5><span class="text-muted">Học viên bắt buộc tuân thủ nội quy; xem đơn xin nghỉ phép.</span></div></a></div>
  <div class="col-md-6"><a class="card link" href="#/phanphong" style="text-decoration:none"><div class="card-body"><h5><i class="fas fa-th-large text-primary"></i> Danh sách phân phòng</h5><span class="text-muted">Sơ đồ phòng thực hành theo ca.</span></div></a></div></div>
- <div class="card"><div class="card-header">Đối tượng thực hành</div><div class="card-body"><div class="row">${SUBJ.map((s,i)=>`<div class="col-6 col-xl-3 mb-2"><a class="btn btn-soft btn-block py-3" href="#/doituong/${i}"><i class="fas fa-user-md"></i> ${s}</a></div>`).join('')}</div></div></div>`};
+ ${homeChartHTML()}`;homeChartBind()};
 
 /* ===== Nội quy ===== */
 R.rules=()=>{head('fa-book','Nội quy','Nội quy và đơn xin nghỉ phép của Khoa');
@@ -663,6 +663,52 @@ async function flushLeaves(){const q=LS('vltl_pending_leaves',[]);if(!q.length||
  if(left.length<q.length)toast('Đã đồng bộ '+(q.length-left.length)+' đơn xin nghỉ phép')}
 addEventListener('online',flushLeaves);
 /* ===================== HẾT XIN NGHỈ PHÉP ===================== */
+
+/* ===================== TRANG CHỦ: BIỂU ĐỒ SỐ HỌC VIÊN THEO NHÓM (SVG thuần, không cần thư viện) ===================== */
+document.head.insertAdjacentHTML('beforeend','<style>'+
+'.hc-wrap{position:relative;max-width:440px;margin:0 auto}.hc-wrap svg{width:100%;height:auto;display:block;overflow:visible}'+
+'.hc-t{fill:currentColor;opacity:.7;font-size:12px}.hc-v{fill:currentColor;font-size:14px;font-weight:700}.hc-grid{stroke:var(--bd);stroke-width:1;stroke-dasharray:3 4}'+
+'.hc-b,.hc-sa{cursor:pointer;outline:none}.hc-b,.hc-s{transition:opacity .2s}'+
+'.hc-br{transition:filter .2s,transform .2s;transform-box:fill-box;transform-origin:bottom center;animation:hcUp .7s cubic-bezier(.2,.8,.2,1) backwards}'+
+'.hc-b:hover .hc-br,.hc-b.on .hc-br,.hc-b:focus .hc-br{transform:scale(1.07,1);filter:brightness(1.08) drop-shadow(0 6px 8px rgba(4,9,20,.28))}'+
+'.hc-s{transition:stroke-width .2s,filter .2s,opacity .2s}'+
+'.hc-sa:hover .hc-s,.hc-sa.on .hc-s,.hc-sa:focus .hc-s{stroke-width:42;filter:drop-shadow(0 4px 8px rgba(4,9,20,.3))}'+
+'.hc-donut{transform-box:fill-box;transform-origin:center;animation:hcSpin .8s cubic-bezier(.2,.8,.2,1) backwards}'+
+'.hv .hc-b:not(.on),.hv .hc-sa:not(.on){opacity:.45}'+
+'.hc-tip{position:absolute;pointer-events:none;background:#1e2a3a;color:#fff;border-radius:6px;padding:6px 10px;font-size:12px;line-height:1.4;opacity:0;transition:opacity .15s;white-space:nowrap;z-index:3;box-shadow:0 .5rem 1rem rgba(4,9,20,.25)}.hc-tip.show{opacity:1}'+
+'.hc-lg{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px;border:1px solid var(--bd);border-radius:8px;color:inherit;text-decoration:none!important;transition:transform .2s,box-shadow .2s,border-color .2s,background .2s}'+
+'.hc-lg:hover,.hc-lg.on,.hc-lg:focus{transform:translateX(5px);border-color:var(--c);box-shadow:0 .35rem 1rem rgba(4,9,20,.1);background:rgba(63,106,216,.06);color:inherit;outline:none}'+
+'.hc-dot{width:12px;height:12px;border-radius:50%;flex:none;transition:transform .2s}.hc-lg:hover .hc-dot,.hc-lg.on .hc-dot{transform:scale(1.35)}.hc-ln{flex:1}'+
+'@keyframes hcUp{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes hcSpin{from{opacity:0;transform:rotate(-50deg) scale(.85)}to{opacity:1;transform:none}}'+
+'@media (prefers-reduced-motion:reduce){.hc-br,.hc-donut{animation:none}.hc-lg,.hc-br,.hc-s{transition:none}}'+
+'</style>');
+const HC_COL=['#3f6ad8','#3ac47d','#f7b924','#794c8a'],HC={mode:LS('vltl_hc_mode','bar')};   // màu lấy từ theme: primary / success / warning / tím hero
+function hcData(){const c=SUBJ.map(()=>0);students.forEach(s=>{const i=SUBJ.indexOf(nobj(s.t));c[i>=0?i:SUBJ.length-1]++});return SUBJ.map((n,i)=>({i,n,v:c[i],c:HC_COL[i%HC_COL.length]}))}
+function hcBar(D){const W=420,H=250,L=34,Rt=12,T=28,B=46,iw=W-L-Rt,ih=H-T-B,mx=Math.max(...D.map(d=>d.v),1),
+ step=mx<=5?1:mx<=10?2:mx<=50?10:mx<=100?20:Math.ceil(mx/5/10)*10,top=Math.ceil(mx/step)*step||step,y=v=>T+ih-v/top*ih,slot=iw/D.length,bw=Math.min(54,slot*.6);
+ let g='';for(let t=0;t<=top;t+=step)g+=`<line class="hc-grid" x1="${L}" x2="${W-Rt}" y1="${y(t)}" y2="${y(t)}"/><text class="hc-t" x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ cột số học viên theo nhóm">${g}${D.map((d,k)=>{const x=L+slot*k+(slot-bw)/2,h=d.v/top*ih;
+  return `<a class="hc-b" href="#/doituong/${d.i}" data-i="${d.i}" aria-label="${esc(d.n)}: ${d.v} học viên"><rect x="${L+slot*k}" y="${T}" width="${slot}" height="${ih+B}" fill="transparent"/><rect class="hc-br" x="${x}" y="${y(d.v)}" width="${bw}" height="${h}" rx="6" fill="${d.c}" style="animation-delay:${k*90}ms"/><text class="hc-v" x="${x+bw/2}" y="${y(d.v)-8}" text-anchor="middle">${d.v}</text><text class="hc-t" x="${L+slot*k+slot/2}" y="${H-B+22}" text-anchor="middle">${esc(d.n)}</text></a>`}).join('')}</svg>`}
+function hcDonut(D,tot){const r=78,sw=34,C=2*Math.PI*r,act=D.filter(d=>d.v>0);let off=0;
+ const segs=tot?act.map(d=>{const len=d.v/tot*C,gap=act.length>1?2:0,el=`<a class="hc-sa" href="#/doituong/${d.i}" data-i="${d.i}" aria-label="${esc(d.n)}: ${d.v} học viên"><circle class="hc-s" cx="120" cy="120" r="${r}" fill="none" stroke="${d.c}" stroke-width="${sw}" stroke-dasharray="${len-gap} ${C-len+gap}" stroke-dashoffset="${-off}" transform="rotate(-90 120 120)"/></a>`;off+=len;return el}).join(''):`<circle cx="120" cy="120" r="${r}" fill="none" stroke="var(--bd)" stroke-width="${sw}"/>`;
+ return `<svg viewBox="0 0 240 240" role="img" aria-label="Biểu đồ tròn số học viên theo nhóm"><g class="hc-donut">${segs}</g><text id="hc-cn" x="120" y="126" text-anchor="middle" style="font-size:32px;font-weight:700;fill:currentColor">${tot}</text><text id="hc-cl" class="hc-t" x="120" y="148" text-anchor="middle">Tổng học viên</text></svg>`}
+function homeChartHTML(){const D=hcData(),tot=D.reduce((a,d)=>a+d.v,0),bar=HC.mode!=='pie';
+ return `<div class="card" id="hc-card"><div class="card-header"><span>Số học viên theo nhóm <span class="badge badge-pill bg-ok">${tot}</span></span><div class="btn-group" role="group" aria-label="Kiểu biểu đồ"><button type="button" class="btn btn-sm ${bar?'btn-primary':'btn-soft'}" id="hc-bar" aria-pressed="${bar}"><i class="fas fa-chart-bar"></i> Cột</button><button type="button" class="btn btn-sm ${bar?'btn-soft':'btn-primary'}" id="hc-pie" aria-pressed="${!bar}"><i class="fas fa-chart-pie"></i> Tròn</button></div></div>
+ <div class="card-body"><div class="row align-items-center"><div class="col-lg-7 mb-3"><div class="hc-wrap" id="hc-wrap">${bar?hcBar(D):hcDonut(D,tot)}<div class="hc-tip" id="hc-tip" role="status"></div></div></div>
+ <div class="col-lg-5">${D.map(d=>`<a class="hc-lg" href="#/doituong/${d.i}" data-i="${d.i}" style="--c:${d.c}"><span class="hc-dot" style="background:${d.c}"></span><span class="hc-ln">${esc(d.n)}</span><b>${d.v}</b><small class="text-muted">${tot?Math.round(d.v/tot*100):0}%</small></a>`).join('')}
+ <p class="text-muted small mb-0">Bấm vào cột, nhóm hoặc dòng bên trên để mở trang của đối tượng đó.${tot?'':' Chưa có dữ liệu học viên (danh sách đang tải hoặc chưa được nhập).'}</p></div></div></div></div>`}
+function homeChartBind(){const card=$('#hc-card');if(!card)return;const D=hcData(),tot=D.reduce((a,d)=>a+d.v,0),w=$('#hc-wrap'),tip=$('#hc-tip'),cn=$('#hc-cn'),cl=$('#hc-cl');
+ const clear=()=>{card.classList.remove('hv');$$('.on',card).forEach(e=>e.classList.remove('on'));tip.classList.remove('show');if(cn){cn.textContent=tot;cl.textContent='Tổng học viên'}};
+ const on=(i,t)=>{const d=D[+i];if(!d)return;card.classList.add('hv');$$('.on',card).forEach(e=>e.classList.remove('on'));$$('[data-i="'+i+'"]',card).forEach(e=>e.classList.add('on'));
+  const p=tot?Math.round(d.v/tot*100):0;if(cn){cn.textContent=d.v;cl.textContent=d.n+' · '+p+'%'}
+  if(w.contains(t)){tip.innerHTML='<b>'+esc(d.n)+'</b><br>'+d.v+' học viên · '+p+'%';tip.classList.add('show')}};
+ card.addEventListener('mouseover',e=>{const t=e.target.closest('[data-i]');if(t)on(t.dataset.i,t)});
+ card.addEventListener('focusin',e=>{const t=e.target.closest('[data-i]');if(t)on(t.dataset.i,t)});
+ card.addEventListener('mouseleave',clear);card.addEventListener('focusout',clear);
+ w.addEventListener('mousemove',e=>{const r=w.getBoundingClientRect();tip.style.left=Math.min(e.clientX-r.left+14,r.width-130)+'px';tip.style.top=(e.clientY-r.top-44)+'px'});
+ const sw=m=>{HC.mode=m;SV('vltl_hc_mode',m);card.outerHTML=homeChartHTML();homeChartBind()};
+ $('#hc-bar').onclick=()=>sw('bar');$('#hc-pie').onclick=()=>sw('pie')}
+/* ===================== HẾT BIỂU ĐỒ TRANG CHỦ ===================== */
 
 /* ===== Router (hash) — #/doituong/1, #/thi/1/0 … ===== */
 function showErr(e){console.error(e);view.innerHTML=`<div class="alert alert-danger"><b>Lỗi hiển thị:</b> ${esc(e&&e.message||e)}<br><small>Nhấn Ctrl+F5 để tải lại. Nếu vẫn lỗi, chụp dòng này gửi người phát triển.</small></div>`}
