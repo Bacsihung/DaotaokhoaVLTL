@@ -31,7 +31,7 @@ a{color:var(--pr)}h1,h2,h3,h4,h5{color:var(--hd)}
 .sb-logo img{object-fit:contain;flex:none}
 .sb-name{line-height:1.25;overflow:hidden}.sb-name b{display:block;font-size:12.5px;color:var(--hd)}.sb-name small{color:var(--mut)}
 .sb-scroll{flex:1;position:relative;overflow:hidden auto;padding:8px 16px 24px}
-.sb-scroll h6{margin:18px 0 6px 10px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#a1a8c3;font-weight:700;white-space:nowrap}
+.sb-scroll h6{margin:18px 0 6px 10px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#6b7494;font-weight:700;white-space:nowrap}
 .sb-scroll a{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;margin-bottom:2px;border-radius:6px;color:var(--tx);text-decoration:none;white-space:nowrap}
 .sb-scroll a i{width:20px;text-align:center;opacity:.7}
 .sb-scroll a:hover,.sb-scroll a.on{background:var(--soft);color:var(--pr)}.sb-scroll a.on{font-weight:600}
@@ -135,3 +135,15 @@ html[data-theme=dark] .card-header{color:var(--mut)}
  .print-head{display:flex;align-items:center;gap:12px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}
  .print-head img{width:48px}.print-head b{display:block}
 }
+
+/* ===== Rà soát truy cập (WCAG AA) & điện thoại ===== */
+html[data-theme=dark] .sb-scroll h6{color:#8b97ad}
+.text-muted{color:#5b6671!important}html[data-theme=dark] .text-muted{color:#9aa6bd!important}
+.btn-soft{color:#2f56c8}html[data-theme=dark] .btn-soft{color:#9db8ff}
+.bg-ok{color:#157a47}html[data-theme=dark] .bg-ok{color:#6fe0a3}
+.btn:focus-visible,.sb-scroll a:focus-visible,.chp:focus-visible,.ab:focus-visible,.att-rh:focus-visible,.hc-lg:focus-visible{outline:3px solid var(--info);outline-offset:2px}
+.chp[role=button]{cursor:pointer}
+.btn:disabled,.btn.disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+.toasts{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.card-header{flex-wrap:wrap}
+@media(max-width:480px){.widget{padding:14px}.wn{font-size:22px}.app-main{padding-left:8px;padding-right:8px}.opt{padding:14px}.btn{min-height:40px}}
