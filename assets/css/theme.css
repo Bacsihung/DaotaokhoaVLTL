@@ -147,3 +147,17 @@ html[data-theme=dark] .sb-scroll h6{color:#8b97ad}
 .toasts{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .card-header{flex-wrap:wrap}
 @media(max-width:480px){.widget{padding:14px}.wn{font-size:22px}.app-main{padding-left:8px;padding-right:8px}.opt{padding:14px}.btn{min-height:40px}}
+
+/* ===== Hiệu ứng hover cho mọi "ô" (giống ô Đối tượng) ===== */
+:root{--sh2:0 .6rem 1.6rem rgba(4,9,20,.12),0 .25rem .6rem rgba(4,9,20,.08)}
+.card,.hero,.rm,.chp,.ab,.opt,.pal button{transition:transform .18s,box-shadow .18s,border-color .18s,background .18s}
+.card:hover,.hero:hover{box-shadow:var(--sh2)}
+.card.widget:hover,.card.lead-card:hover,.card.link:hover,.hero:hover,.rm:hover{transform:translateY(-2px)}
+.rm:hover{box-shadow:var(--sh2);border-color:var(--pr)}
+.chp:hover{transform:translateY(-1px);box-shadow:0 .2rem .5rem rgba(4,9,20,.15)}
+.ab:hover{transform:translateY(-1px);box-shadow:0 .2rem .5rem rgba(4,9,20,.12)}
+.opt:hover{transform:translateX(3px)}
+.pal button:hover{transform:scale(1.1);border-color:var(--pr)}
+.arow:hover{background:var(--hov)}
+.pt-ic{transition:transform .2s}.page-title:hover .pt-ic{transform:scale(1.07)}
+@media(hover:none){.card:hover,.hero:hover{box-shadow:var(--sh)}.card.widget:hover,.card.lead-card:hover,.card.link:hover,.hero:hover,.rm:hover,.chp:hover,.ab:hover,.opt:hover{transform:none}}
