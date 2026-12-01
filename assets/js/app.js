@@ -26,10 +26,10 @@ async function pull(fresh){if(!OK)return;
  else ERR=String(c.reason?.message||c.value?.error||'lỗi kết nối');
  if(t.status==='fulfilled'&&t.value.files){FILES=t.value.files;const okF=await fast,L=stuFiles()[0];if(!okF||(L&&L.id!==LS('vltl_stu_fid','')))await loadStudents()}}
 async function stuFetch(id){const r=await api({action:'file',id},attPin()?{pin:attPin()}:undefined);if(r.error)throw new Error(r.error);r.wb=r.csv!=null?XLSX.read(r.csv,{type:'string',raw:true}):XLSX.read(r.b64,{type:'base64'});return r}
-function applyCfg(v){open=v.open||{};const mm=v.meta||{};META=mm.meta||{};REMOVED=mm.removed||[];EXTRA=mm.extra||[];if(v.students?.length&&!STU_SRC)STU_RAW=v.students;students=STU_RAW.concat(EXTRA).filter(x=>REMOVED.indexOf(skey(x))<0);if(v.rooms2&&Date.now()>RM_LOCK)ROOMS2=v.rooms2;SV('open',open);mergeNotifs(v.notifs);ERR='';homeChartRefresh()}
+function applyCfg(v){CFG_OK=true;open=v.open||{};const mm=v.meta||{};META=mm.meta||{};REMOVED=mm.removed||[];EXTRA=mm.extra||[];if(v.students?.length&&!STU_SRC)STU_RAW=v.students;students=STU_RAW.concat(EXTRA).filter(x=>REMOVED.indexOf(skey(x))<0);if(v.rooms2&&Date.now()>RM_LOCK)ROOMS2=v.rooms2;SV('open',open);mergeNotifs(v.notifs);ERR='';homeChartRefresh();pruneRooms().catch(()=>{})}
 const stuFiles=()=>FILES.filter(f=>(/spreadsheet|excel/i.test(f.mime)||/\.xlsx?$/i.test(f.name))&&/(^| )(ds sv|ds hoc vien|danh sach sinh vien|danh sach hoc vien)( |$)/.test(nz(f.name))).sort((a,b)=>(b.modified||0)-(a.modified||0));
 async function loadStudentsFast(){const id=LS('vltl_stu_fid','');if(!OK||!id||typeof XLSX==='undefined')return false;
- try{const r=await stuFetch(id);const wb=r.wb,o=parseStu(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));if(!o.length)throw new Error('empty');STU_RAW=o;STU_SRC=r.name||'DS SV';STU_ERR='';rebuildStu();homeChartRefresh();return true}
+ try{const r=await stuFetch(id);const wb=r.wb,o=parseStu(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));if(!o.length)throw new Error('empty');STU_RAW=o;STU_SRC=r.name||'DS SV';STU_ERR='';rebuildStu();homeChartRefresh();pruneRooms().catch(()=>{});return true}
  catch(e){try{localStorage.removeItem('vltl_stu_fid')}catch(x){}return false}}
 
 /* ===== Tiện ích UI ===== */
@@ -97,27 +97,35 @@ document.head.insertAdjacentHTML('beforeend','<style>'+
 '.dv-body iframe{display:block;width:100%;height:100%;min-height:60vh;border:0;border-radius:6px;background:#fff}'+
 '.dv-load{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;min-height:200px;color:var(--mut)}'+
 '.dv-sp{width:34px;height:34px;border:3px solid var(--bd);border-top-color:var(--pr);border-radius:50%;animation:dvspin .7s linear infinite}@keyframes dvspin{to{transform:rotate(360deg)}}'+
+'.dv-zc{display:flex;align-items:center;gap:4px}.dv-body.fb{display:flex;flex-direction:column;gap:8px}.dv-ifw{flex:1;min-height:0;position:relative;overflow:hidden;border-radius:6px;background:#fff}.dv-ifw iframe{position:absolute;left:0;top:0;width:100%;height:100%;min-height:0;border:0;border-radius:0;transform-origin:0 0}.dv-note{flex:none;padding:8px 12px;border-radius:6px;background:rgba(247,185,36,.18);color:var(--tx);font-size:13px;line-height:1.4}'+
 '.dv-foot{display:flex;justify-content:space-between;gap:10px;padding:6px 14px;border-top:1px solid var(--bd);font-size:12px;color:var(--mut);background:var(--card)}'+
 '@media(max-width:640px){.md.md-doc{padding:0}.md-doc>.dv{border-radius:0}.dv-head{padding:8px 10px}.dv-body{padding:8px}.dv-act .lbl{display:none}.dv-foot span:last-child{display:none}}'+
 '</style>');
 /* pdf.js tải khi cần (cdnjs). Trình xem của Drive (iframe) hay lỗi từ trang 2 trên điện thoại nên PDF được vẽ trực tiếp trong trang; lỗi thì quay về iframe Drive */
-function ensurePdfJs(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
- return new Promise((res,rej)=>{let done=false;const fin=f=>v=>{if(!done){done=true;f(v)}},s=document.createElement('script');
-  s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-  s.onload=fin(()=>{if(!window.pdfjsLib)return rej(new Error('pdfjs'));window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(window.pdfjsLib)});
-  s.onerror=fin(()=>rej(new Error('Không tải được pdf.js')));document.head.appendChild(s);setTimeout(fin(()=>rej(new Error('pdf.js quá thời gian'))),12000)})}
-async function pdfView(m,body,id,startPage){
- const pdfjs=await ensurePdfJs(),r=await api({action:'file',id});if(!r||r.error||!r.b64)throw new Error((r&&r.error)||'file rỗng');
- const bin=atob(r.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+const PDFJS_SRC=[['https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.min.js','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/pdf.worker.min.js'],['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js']];
+let PDFJS_P=null;
+const loadScript=(src,ms)=>new Promise((res,rej)=>{const s=document.createElement('script'),t=setTimeout(()=>{s.remove();rej(new Error('quá thời gian'))},ms);s.src=src;s.onload=()=>{clearTimeout(t);res()};s.onerror=()=>{clearTimeout(t);rej(new Error('không tải được'))};document.head.appendChild(s)});
+/* pdf.js khai báo biến toàn cục là window['pdfjs-dist/build/pdf'] (bản UMD) hoặc window.pdfjsLib tùy bản: nhận cả hai. Thử jsDelivr (bản legacy, hợp điện thoại cũ) rồi cdnjs */
+function ensurePdfJs(){const g=()=>window.pdfjsLib||window['pdfjs-dist/build/pdf'];if(g())return Promise.resolve(g());if(PDFJS_P)return PDFJS_P;
+ PDFJS_P=(async()=>{let err;for(const [s,w] of PDFJS_SRC){try{await loadScript(s,10000);const L=g();if(!L)throw new Error('thư viện không khai báo pdfjsLib');if(!window.pdfjsLib)window.pdfjsLib=L;L.GlobalWorkerOptions.workerSrc=w;
+   const eb=document.getElementById('errbar');if(eb)[...eb.children].forEach(d=>{if(/pdf/i.test(d.textContent))d.remove()});return L}catch(e){err=e}}throw err||new Error('pdf.js')})();
+ PDFJS_P.catch(()=>{PDFJS_P=null});return PDFJS_P}
+async function pdfView(m,body,id,startPage){let stage='tải thư viện pdf.js';
+ try{
+ const pdfjs=await ensurePdfJs();stage='tải file từ máy chủ';const r=await api({action:'file',id});if(!r||r.error||!r.b64)throw new Error((r&&r.error)||'file rỗng');
+ stage='đọc PDF';const bin=atob(r.b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
  const doc=await pdfjs.getDocument({data:u8}).promise,N=doc.numPages;if(!document.contains(m))return doc.destroy&&doc.destroy();
- let zoom=1;const P=[],zp=$('#dv-zp',m),pgEl=$('#dv-pg',m);body.innerHTML='';
+ let zoom=1;const P=[],zp=$('#dv-zp',m),pgEl=$('#dv-pg',m);
  const v1=(await doc.getPage(1)).getViewport({scale:1}),W=()=>Math.floor(Math.min(860,Math.max(240,body.clientWidth-24))*zoom),H=()=>Math.floor(W()*v1.height/v1.width);
  const draw=async p=>{const page=await doc.getPage(p.n),v0=page.getViewport({scale:1}),dpr=Math.min(window.devicePixelRatio||1,2),vp=page.getViewport({scale:W()/v0.width*dpr});
   if(p.task){try{p.task.cancel()}catch(e){}}
   p.c.width=Math.floor(vp.width);p.c.height=Math.floor(vp.height);p.c.style.width=Math.floor(vp.width/dpr)+'px';p.c.style.height=Math.floor(vp.height/dpr)+'px';p.c.style.display='block';p.w.style.width='';p.w.style.height='';
   const t=page.render({canvasContext:p.c.getContext('2d'),viewport:vp});p.task=t;try{await t.promise}catch(e){if(!(e&&e.name==='RenderingCancelledException'))throw e}};
  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const p=P[+e.target.dataset.n-1];if(!p.done){p.done=1;draw(p).catch(()=>{p.done=0})}}),{root:body,rootMargin:'800px 0px'});
- for(let n=1;n<=N;n++){const w=document.createElement('div');w.className='dv-pg';w.dataset.n=n;w.style.width=W()+'px';w.style.height=H()+'px';const c=document.createElement('canvas');c.style.display='none';w.appendChild(c);body.appendChild(w);P.push({w,c,n,done:0,task:null});io.observe(w)}
+ body.innerHTML='';
+ for(let n=1;n<=N;n++){const w=document.createElement('div');w.className='dv-pg';w.dataset.n=n;w.style.width=W()+'px';w.style.height=H()+'px';const c=document.createElement('canvas');c.style.display='none';w.appendChild(c);body.appendChild(w);P.push({w,c,n,done:0,task:null})}
+ stage='vẽ trang 1';await draw(P[0]);P[0].done=1;   // trang 1 không vẽ được → báo lỗi và dùng trình xem Drive
+ for(const p of P)io.observe(p.w);
  const upd=()=>{const bt=body.getBoundingClientRect().top;let cur=1;for(const p of P){if(p.w.getBoundingClientRect().bottom>bt+body.clientHeight*.35){cur=p.n;break}}pgEl.textContent='Trang '+cur+' / '+N};
  body.addEventListener('scroll',upd,{passive:true});
  const relayout=()=>{const ratio=body.scrollTop/Math.max(body.scrollHeight,1);P.forEach(p=>{p.done=0;if(p.task){try{p.task.cancel()}catch(e){}}p.c.style.display='none';p.w.style.width=W()+'px';p.w.style.height=H()+'px';io.unobserve(p.w);io.observe(p.w)});body.scrollTop=ratio*body.scrollHeight;upd()};
@@ -125,14 +133,20 @@ async function pdfView(m,body,id,startPage){
  $('#dv-zi',m).onclick=()=>setZ(zoom+.25);$('#dv-zo',m).onclick=()=>setZ(zoom-.25);
  let rt;const onR=()=>{clearTimeout(rt);rt=setTimeout(relayout,250)};window.addEventListener('resize',onR);
  const rm0=m.remove;m.remove=()=>{window.removeEventListener('resize',onR);io.disconnect();P.forEach(p=>{if(p.task){try{p.task.cancel()}catch(e){}}});rm0();if(doc.destroy)doc.destroy()};
- upd();if(startPage>1&&startPage<=N)P[startPage-1].w.scrollIntoView({block:'start'})}
+ upd();if(startPage>1&&startPage<=N)P[startPage-1].w.scrollIntoView({block:'start'})
+ }catch(e){throw new Error(stage+': '+(e&&e.message||e))}}
 function openDrive(id,title,hint,startPage){
  const fl=FILES.find(f=>f.id===id)||{},isPdf=!fl.mime||/pdf/i.test(fl.mime)||/\.pdf$/i.test(fl.name||title||'');
- const m=modal(`<div class="dv-head"><span class="dv-ic"><i class="fas ${isPdf?'fa-file-pdf':'fa-file-alt'}" aria-hidden="true"></i></span><div class="dv-title" title="${esc(title)}">${esc(title)}</div><div class="dv-act"><span id="dv-zc" class="d-flex align-items-center" style="gap:4px"><button type="button" class="btn btn-soft btn-sm" id="dv-zo" aria-label="Thu nhỏ"><i class="fas fa-search-minus"></i></button><span class="dv-zp" id="dv-zp">100%</span><button type="button" class="btn btn-soft btn-sm" id="dv-zi" aria-label="Phóng to"><i class="fas fa-search-plus"></i></button></span><a class="btn btn-soft btn-sm" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${id}/view"><i class="fas fa-external-link-alt"></i><span class="lbl"> Mở trong Drive</span></a><button type="button" class="btn btn-primary btn-sm" id="dv-x"><i class="fas fa-times"></i><span class="lbl"> Đóng</span></button></div></div><div class="dv-body" id="dv-b"><div class="dv-load"><div class="dv-sp"></div><div>Đang tải tài liệu…</div></div></div><div class="dv-foot"><span id="dv-pg"></span><span>Cuộn để xem các trang</span></div>`,'wide dv');
+ const m=modal(`<div class="dv-head"><span class="dv-ic"><i class="fas ${isPdf?'fa-file-pdf':'fa-file-alt'}" aria-hidden="true"></i></span><div class="dv-title" title="${esc(title)}">${esc(title)}</div><div class="dv-act"><span id="dv-zc" class="dv-zc"><button type="button" class="btn btn-soft btn-sm" id="dv-zo" aria-label="Thu nhỏ"><i class="fas fa-search-minus"></i></button><span class="dv-zp" id="dv-zp">100%</span><button type="button" class="btn btn-soft btn-sm" id="dv-zi" aria-label="Phóng to"><i class="fas fa-search-plus"></i></button></span><a class="btn btn-soft btn-sm" target="_blank" rel="noopener" href="https://drive.google.com/file/d/${id}/view"><i class="fas fa-external-link-alt"></i><span class="lbl"> Mở trong Drive</span></a><button type="button" class="btn btn-primary btn-sm" id="dv-x"><i class="fas fa-times"></i><span class="lbl"> Đóng</span></button></div></div><div class="dv-body" id="dv-b"><div class="dv-load"><div class="dv-sp"></div><div>Đang tải tài liệu…</div></div></div><div class="dv-foot"><span id="dv-pg"></span><span>Cuộn để xem các trang</span></div>`,'wide dv');
  m.classList.add('md-doc');$('#dv-x',m).onclick=()=>m.remove();
- const body=$('#dv-b',m),useIframe=()=>{$('#dv-zc',m).style.display='none';$('#dv-pg',m).textContent='';body.innerHTML=`<iframe title="${esc(title)}" src="https://drive.google.com/file/d/${id}/preview" allow="autoplay"></iframe>`};
- if(!isPdf||!OK)return useIframe();
- pdfView(m,body,id,startPage).catch(e=>{console.warn('Trình xem PDF:',e);if(document.contains(m))useIframe()})}
+ const body=$('#dv-b',m),useIframe=why=>{$('#dv-zc',m).hidden=false;$('#dv-pg',m).textContent='';body.className='dv-body fb';
+  body.innerHTML=(why?`<div class="dv-note">Không dùng được trình xem trong trang (${esc(why)}). Nếu các trang sau không hiện, hãy bấm <b>Mở trong Drive</b> ở trên.</div>`:'')+`<div class="dv-ifw"><iframe title="${esc(title)}" src="https://drive.google.com/file/d/${id}/preview" allow="autoplay"></iframe></div>`;
+  /* phóng to/thu nhỏ khung xem của Drive: co giãn khung (nội dung xếp lại theo bề ngang như zoom của trình duyệt) */
+  const fr=$('iframe',body),zp=$('#dv-zp',m);let z=1;
+  const apply=()=>{fr.style.width=(100/z)+'%';fr.style.height=(100/z)+'%';fr.style.transform='scale('+z+')';zp.textContent=Math.round(z*100)+'%'};
+  $('#dv-zi',m).onclick=()=>{z=Math.min(3,Math.round((z+.25)*100)/100);apply()};$('#dv-zo',m).onclick=()=>{z=Math.max(.5,Math.round((z-.25)*100)/100);apply()}};
+ if(!isPdf)return useIframe('');if(!OK)return useIframe('chưa kết nối máy chủ');
+ pdfView(m,body,id,startPage).catch(e=>{console.warn('Trình xem PDF:',e);if(document.contains(m))useIframe(e.message)})}
 function openTech(si,u,title){const pg=(u.split('#page=')[1]),L=subjFiles(si,'qtkt');if(!L.length)return toast(OK?'Chưa thấy file PDF QTKT của đối tượng này trên Drive':'Chưa cấu hình kết nối Drive',1);
  const strip=s=>nz(String(s).replace(/\.pdf$/i,'')).replace(/^\d+\s+/,''),nt=strip(title),tk=new Set(nt.split(' ').filter(w=>w.length>1)),
  sc=f=>{const n=strip(f.name);if(!n||!nt)return 0;if(n===nt)return 1;if(n.length>=8&&nt.length>=8&&(n.includes(nt)||nt.includes(n)))return .9;const t2=new Set(n.split(' ').filter(w=>w.length>1));let c=0;tk.forEach(w=>{if(t2.has(w))c++});return c/Math.max(tk.size,t2.size,1)},
@@ -297,7 +311,7 @@ const legacy=id=>(SCH[TAB]?.[id]||'').split(',').filter(Boolean).map(x=>{const [
 const chip=p=>{const r=/^BS\b/i.test(p.n)?'bs':/^YS\b/i.test(p.n)?'ys':'';return `<span class="chp ${r}" data-lg="${esc(p.n)}" tabindex="0">${esc(p.n)}${p.note?' · '+esc(p.note):''}</span>`};
 const chipK=(p,rm,i)=>{const x=sbyk(p.k),mt=META[p.k]||{},lab=x?role(x)+' '+x.n.split(' ').slice(-2).join(' '):p.k.split('|')[0];return `<span class="chp ${x?role(x).toLowerCase():''} ${ADM?'adm':''}" data-k="${esc(p.k)}" data-room="${rm}" data-idx="${i}" tabindex="0" role="button">${esc(lab)}${mt.star?'<b class="st">*</b>':''}${p.note?` <small>${esc(p.note)}</small>`:''}</span>`};
 const chipPool=x=>{const k=skey(x),mt=META[k]||{};return `<span class="chp ${role(x).toLowerCase()} ${ADM?'adm':''}" data-k="${esc(k)}" data-room="" tabindex="0" role="button">${esc(role(x)+' '+x.n.split(' ').slice(-2).join(' '))}${mt.star?'<b class="st">*</b>':''}</span>`};
-const room=(id,t)=>{const srv=ROOMS2&&ROOMS2[TAB],L=srv?(srv[id]||[]):legacy(id);return `<div class="rm" data-drop="${id}" data-n="${nz(L.map(p=>p.n||p.k).join(' '))}"><h3>${t}<span>${L.length} học viên</span></h3>${(srv?L.map((p,i)=>chipK(p,id,i)):L.map(chip)).join('')||`<span class="text-muted">${ADM?'Kéo học viên vào đây':'Chưa có học viên'}</span>`}</div>`};
+const room=(id,t)=>{const srv=ROOMS2&&ROOMS2[TAB],all=srv?(srv[id]||[]):legacy(id),ks=srv&&hideStale()?stuKeys():null,L=ks?all.filter(p=>keyOk(ks,p.k)):all;return `<div class="rm" data-drop="${id}" data-n="${nz(L.map(p=>p.n||p.k).join(' '))}"><h3>${t}<span>${L.length} học viên</span></h3>${(srv?all.map((p,i)=>ks&&!keyOk(ks,p.k)?'':chipK(p,id,i)):L.map(chip)).join('')||`<span class="text-muted">${ADM?'Kéo học viên vào đây':'Chưa có học viên'}</span>`}</div>`};
 const aiRoomHTML=()=>`<div class="card no-print"><div class="card-header">Trợ lý AI – điều động học viên vào phòng <span class="badge badge-pill bg-ok">Gemini</span></div><div class="card-body"><p class="text-muted">Tên học viên được ẩn danh trước khi gửi AI. Ví dụ: “Xếp các bạn chưa phân phòng vào P.207A và P.208 - 209, mỗi phòng tối đa 8 người”.</p><textarea id="air" rows="2" class="form-control mb-2" placeholder="Nhập yêu cầu…"></textarea><button class="btn btn-primary" id="airb">Đề xuất phân phòng</button><div id="aiw" class="mt-3"></div></div></div>`;
 R.rooms=()=>{if(ADM)RMD();head('fa-th-large','Danh sách phân phòng','Sơ đồ phòng và học viên theo từng ca',(ADM||STF?'<a class="btn btn-soft no-print" href="#/diemdanh"><i class="fas fa-user-check"></i> Điểm danh</a> ':'')+'<button class="btn btn-primary no-print" onclick="print()"><i class="fas fa-print"></i> In</button>');
  view.innerHTML=crumb()+(ADM?aiRoomHTML()+poolCard():'')+printHead('Danh sách phân phòng – '+TABS[TAB])+`<div class="card no-print"><div class="card-body d-flex flex-wrap" style="gap:8px">${Object.keys(TABS).map(k=>`<button class="btn ${k===TAB?'btn-primary':'btn-soft'}" data-t="${k}">${WL()[k]}</button>`).join('')}<input class="form-control ml-auto" style="max-width:240px" id="rf" placeholder="Lọc theo tên…" aria-label="Lọc học viên"></div><div class="card-body pt-0 text-muted">${ADM?'Quản trị: nhấn giữ tên rồi kéo vào phòng; bấm tên để sửa ghi chú, dấu *, bỏ khỏi phòng.':'Bấm tên học viên để xem thông tin.'}</div></div>
@@ -332,7 +346,7 @@ const nobj=t=>{const s=nz(t);return /bac si|^bs/.test(s)?'Bác sĩ':/cu nhan|ktv
 const rebuildStu=()=>{students=STU_RAW.concat(EXTRA).filter(x=>REMOVED.indexOf(skey(x))<0)};
 let STU_SRC='',STU_ERR='';
 const mk=(v,a,b)=>{v=String(v||'');return v.length>a+b?v.slice(0,a)+'•'.repeat(v.length-a-b)+v.slice(-b):v?'•'.repeat(v.length):''};
-const stuTable=x=>`<table class="tbl"><tr><td>Chức danh</td><td><b>${esc(x.t||'—')}</b></td></tr><tr><td>Ngày sinh</td><td><b>${esc(x.d?(ADM?x.d:'••/••/••••'):'—')}</b></td></tr><tr><td>SĐT</td><td><b>${x.phone?(ADM?`<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>`:esc(mk(x.phone,0,3))):'—'}</b></td></tr>${x.cccd?`<tr><td>CCCD</td><td><b>${esc(ADM?x.cccd:mk(x.cccd,3,3))}</b></td></tr>`:''}<tr><td>Thời gian thực tập</td><td><b>${esc(x.tg||((x.from||'?')+' → '+(x.to||'?')))}</b>${expired(x)?' <span class="text-danger font-weight-bold">⚠ đã hết hạn</span>':''}</td></tr><tr><td>Ghi chú</td><td>${esc(x.note||'—')}</td></tr></table>${ADM?'':'<p class="text-muted small mb-0">Thông tin nhạy cảm chỉ quản trị viên xem đầy đủ.</p>'}`;
+const stuTable=x=>`<table class="tbl"><tr><td>Chức danh</td><td><b>${esc(x.t||'—')}</b></td></tr><tr><td>Ngày sinh</td><td><b>${esc(x.d?(ADM?x.d:'••/••/••••'):'—')}</b></td></tr><tr><td>SĐT</td><td><b>${x.phone?(ADM?`<a href="tel:${esc(x.phone)}">${esc(x.phone)}</a>`:esc(mk(x.phone,0,3))):'—'}</b></td></tr>${x.cccd?`<tr><td>CCCD</td><td><b>${esc(ADM?x.cccd:mk(x.cccd,3,3))}</b></td></tr>`:''}<tr><td>Thời gian thực tập</td><td><b>${esc(x.tg||((x.from||'?')+' → '+(x.to||'?')))}</b>${expired(x)?' <span class="text-danger font-weight-bold">⚠ đã hết hạn</span>':''}</td></tr><tr><td>Ghi chú</td><td>${esc(x.note||'—')}</td></tr></table>`;
 const stripRole=e=>e.split('|')[0].replace(/^(CCHN KTV|CCHN YS|BS|YS|KTV|CN|SV)\s+/i,'').trim();
 function findStu(name){const nn=x=>fold(x).toLowerCase().replace(/\s+/g,' ').trim(),c=nn(stripRole(name).replace(/\b(19|20)\d{2}\b/g,''));if(!c)return[];let L=students.filter(x=>x.n&&nn(x.n)===c);if(L.length)return L.slice(0,3);L=students.filter(x=>x.n&&nn(x.n).endsWith(' '+c));return L.slice(0,3)}
 function showLegacy(n){const L=findStu(n),m=modal(`<h5>${esc(L.length===1?L[0].n:n)}</h5>${L.length?L.map(stuTable).join('<hr>'):'<p class="text-muted">Chưa có trong danh sách học viên'+(STU_SRC?' ('+esc(STU_SRC)+')':'')+'.</p>'}${L.length>1?'<p class="text-muted">Có '+L.length+' học viên trùng tên, hiển thị tất cả.</p>':''}<button class="btn btn-soft mt-2" id="sc">Đóng</button>`);$('#sc',m).onclick=()=>m.remove()}
@@ -362,7 +376,7 @@ function parseStu(rows){let h=-1;for(let i=0;i<rows.length;i++){if(rows[i].some(
   out.push({n,d:String(r[cD]||'').trim(),phone:ph,cccd:cC>=0?String(r[cC]||'').replace(/\s/g,''):'',t:String(r[cT]||'').replace(/\s+/g,' ').trim(),room:String(r[cR]||'').trim(),tg,from:m?m[1]:'',to:m?m[2]:'',note:cK.map(k=>String(r[k]||'').replace(/\s+/g,' ').trim()).filter(x=>x).join('; ')})}return out}
 async function loadStudents(){if(!OK||!FILES.length||typeof XLSX==='undefined')return;
  const L=FILES.filter(f=>(/spreadsheet|excel/i.test(f.mime)||/\.xlsx?$/i.test(f.name))&&/(^| )(ds sv|ds hoc vien|danh sach sinh vien|danh sach hoc vien)( |$)/.test(nz(f.name))).sort((a,b)=>(b.modified||0)-(a.modified||0));if(!L.length){STU_SRC='';return}
- try{const r=await stuFetch(L[0].id);const wb=r.wb,o=parseStu(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));if(!o.length)throw new Error('Không đọc được học viên (dòng tiêu đề cần có “Họ và tên”)');STU_RAW=o;STU_SRC=L[0].name;SV('vltl_stu_fid',L[0].id);STU_ERR='';rebuildStu();homeChartRefresh()}catch(e){STU_ERR=String(e.message||e)}}
+ try{const r=await stuFetch(L[0].id);const wb=r.wb,o=parseStu(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''}));if(!o.length)throw new Error('Không đọc được học viên (dòng tiêu đề cần có “Họ và tên”)');STU_RAW=o;STU_SRC=L[0].name;SV('vltl_stu_fid',L[0].id);STU_ERR='';rebuildStu();homeChartRefresh();pruneRooms().catch(()=>{})}catch(e){STU_ERR=String(e.message||e)}}
 /* --- Xuất kết quả cuối đợt, tải đề thi --- */
 const periodText=(f,t)=>f&&t?'Từ ngày '+f+' đến ngày '+t:f?'Từ ngày '+f:t?'Đến ngày '+t:'';
 function scoreFor(name,obj){const l=results.filter(r=>norm(r.n)===norm(name)&&nobj(r.t)===obj&&r.type!=='wheel'&&r.sc!=null&&r.sc!=='—');return l.length?l[l.length-1].sc:''}
@@ -841,6 +855,29 @@ async function renderRetakes(el,compact){if(!el||!OK||!ADM)return;let rows;
    const lb=dec==='approve'?'Cho phép':dec==='deny'?'Từ chối':'Thu hồi';audit(lb+' thi lại: '+x.n+' ('+x.t+' – '+x.l+')');toast(lb+' thi lại: '+x.n);renderRetakes(el,compact)}
   catch(e){toast('Chưa thực hiện được: '+e.message,1);b.disabled=false}})}
 /* ===================== HẾT XIN THI LẠI ===================== */
+
+/* ===================== TỰ XÓA KHỎI PHÒNG HỌC VIÊN KHÔNG CÒN TRONG FILE DANH SÁCH TRÊN DRIVE ===================== */
+/* Giữ lại: học viên gõ thêm tay (EXTRA). So khớp theo họ tên + ngày sinh đã chuẩn hóa (không phân biệt hoa/thường, dấu, 01/01 = 1/1). */
+let CFG_OK=false,PRUNING=false,PRUNE_ASKED=false;
+const nkey=k=>{const i=k.lastIndexOf('|');return nz(i<0?k:k.slice(0,i))+'|'+normD(i<0?'':k.slice(i+1))};
+const stuKeys=()=>{const s=new Set();students.forEach(x=>{s.add(skey(x));s.add(nkey(skey(x)))});return s};
+const keyOk=(s,k)=>s.has(k)||s.has(nkey(k));
+const hideStale=()=>!!(STU_SRC&&CFG_OK&&students.length);   // chỉ khi đã đọc xong file Drive và cấu hình (có danh sách gõ thêm)
+async function pruneRooms(){if(!ADM||!OK||!ROOMS2||!hideStale()||PRUNING)return;
+ const ks=stuKeys(),days=['w','t7','cn'],stale=[];let placed=0;
+ days.forEach(d=>Object.keys(ROOMS2[d]||{}).forEach(r=>(ROOMS2[d][r]||[]).forEach(p=>{placed++;if(!keyOk(ks,p.k))stale.push(p.k)})));
+ if(!stale.length)return;
+ const names=[...new Set(stale.map(k=>k.split('|')[0]))];
+ if(stale.length>Math.max(3,Math.ceil(placed*.2))){   // số lượng lớn bất thường (vd. file đổi định dạng) → hỏi trước
+  if(PRUNE_ASKED)return;PRUNE_ASKED=true;PRUNING=true;
+  const ok=await ask({title:'Xóa khỏi phòng?',msg:names.length+' học viên đang xếp phòng không còn trong file danh sách sinh viên trên Drive (số lượng khá lớn, có thể do file đổi định dạng). Xóa họ khỏi các phòng? Người gõ thêm tay không bị ảnh hưởng.',ok:'Xóa khỏi phòng'});
+  PRUNING=false;if(!ok)return}
+ const snap=JSON.stringify(ROOMS2);
+ days.forEach(d=>Object.keys(ROOMS2[d]||{}).forEach(r=>{ROOMS2[d][r]=ROOMS2[d][r].filter(p=>keyOk(ks,p.k))}));
+ saveRooms();audit('Tự động xóa khỏi phòng '+names.length+' học viên không còn trong danh sách: '+names.slice(0,5).join(', ')+(names.length>5?'…':''));
+ toast('Đã xóa khỏi phòng '+names.length+' học viên không còn trong danh sách ('+names.slice(0,2).join(', ')+(names.length>2?'…':'')+')',0,()=>{ROOMS2=JSON.parse(snap);saveRooms();if(/^#\/phanphong/.test(location.hash))R.rooms()});
+ if(/^#\/phanphong/.test(location.hash))R.rooms()}
+/* ===================== HẾT TỰ XÓA ===================== */
 
 /* ===== Router (hash) — #/doituong/1, #/thi/1/0 … ===== */
 function showErr(e){console.error(e);view.innerHTML=`<div class="alert alert-danger"><b>Lỗi hiển thị:</b> ${esc(e&&e.message||e)}<br><small>Nhấn Ctrl+F5 để tải lại. Nếu vẫn lỗi, chụp dòng này gửi người phát triển.</small></div>`}
