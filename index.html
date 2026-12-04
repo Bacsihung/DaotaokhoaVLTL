@@ -1,216 +1,66 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Quản lý khoa VLTL – PHCN</title>
-  <meta name="description" content="Bảng điều hành nhân sự và máy móc khoa Vật lý trị liệu">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap&subset=vietnamese" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
-  <link rel="stylesheet" href="assets/css/theme.css">
+<meta charset="utf-8">
+<title>Khoa VLTL – PHCN | Quản lý đào tạo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&subset=vietnamese&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/perfect-scrollbar/1.5.5/css/perfect-scrollbar.min.css">
+<link rel="stylesheet" href="assets/css/theme.css?v=6">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('vltl_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}</script>
 </head>
 <body>
-  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+<a class="skip" href="#view">Bỏ qua điều hướng</a>
 
-  <div class="app-container">
-    <!-- ========== SIDEBAR ========== -->
-    <aside class="app-sidebar" id="appSidebar" aria-label="Menu chính">
-      <div class="sidebar-header">
-        <a href="#" class="sidebar-brand" data-scroll="sec-dashboard">
-          <span class="sidebar-brand-icon"><i class="fas fa-clinic-medical"></i></span>
-          <span class="sidebar-brand-text sidebar-text">Khoa VLTL</span>
-        </a>
-      </div>
-      <nav class="sidebar-nav" id="sidebarNav">
-        <div class="sidebar-section-title">Tổng quan</div>
-        <button type="button" class="nav-link-app active" data-scroll="sec-dashboard">
-          <i class="fas fa-tachometer-alt"></i><span class="sidebar-text">Bảng điều hành hôm nay</span>
-        </button>
-
-        <div class="sidebar-section-title">Nhân sự</div>
-        <button type="button" class="nav-link-app" data-scroll="sec-rooms">
-          <i class="fas fa-users"></i><span class="sidebar-text">Phân công theo buổi</span>
-        </button>
-        <button type="button" class="nav-link-app" data-scroll="sec-absent">
-          <i class="fas fa-user-slash"></i><span class="sidebar-text">Vắng / nghỉ phép</span>
-        </button>
-        <button type="button" class="nav-link-app" data-scroll="sec-late">
-          <i class="fas fa-clock"></i><span class="sidebar-text">Vào trễ – ra sớm</span>
-        </button>
-        <button type="button" class="nav-link-app" data-scroll="sec-rooms">
-          <i class="fas fa-exchange-alt"></i><span class="sidebar-text">Công tác / luân chuyển</span>
-        </button>
-
-        <div class="sidebar-section-title">Thiết bị</div>
-        <button type="button" class="nav-link-app" data-scroll="sec-rooms">
-          <i class="fas fa-cogs"></i><span class="sidebar-text">Máy móc theo phòng</span>
-        </button>
-
-        <div class="sidebar-section-title">Chỉ tiêu</div>
-        <button type="button" class="nav-link-app" data-scroll="sec-target">
-          <i class="fas fa-chart-line"></i><span class="sidebar-text">Chỉ tiêu quý</span>
-        </button>
-
-        <div class="sidebar-section-title">Công cụ</div>
-        <button type="button" class="nav-link-app" id="ab" aria-label="Trợ lý AI nhập lệnh">
-          <i class="fas fa-robot"></i><span class="sidebar-text">Trợ lý AI nhập lệnh</span>
-        </button>
-        <a class="nav-link-app" href="https://notebooklm.link.google/pEKpmxbfJ6AC" target="_blank" rel="noopener noreferrer">
-          <i class="fas fa-book-open"></i><span class="sidebar-text">Trợ lý ảo PHCN</span>
-        </a>
-
-        <div class="sidebar-section-title">Hệ thống</div>
-        <button type="button" class="nav-link-app" id="btnTheme" aria-label="Chuyển sáng/tối">
-          <i class="fas fa-moon"></i><span class="sidebar-text">Chế độ sáng / tối</span>
-        </button>
-      </nav>
-    </aside>
-
-    <!-- ========== MAIN ========== -->
-    <div class="app-main">
-      <header class="app-header">
-        <button type="button" class="btn-sidebar-toggle" id="btnToggleSidebar" aria-label="Thu/mở menu">
-          <i class="fas fa-bars"></i>
-        </button>
-
-        <div class="header-search">
-          <i class="fas fa-search" aria-hidden="true"></i>
-          <input type="search" id="q" placeholder="Tìm người / máy… (phím /)" aria-label="Tìm kiếm nhân sự hoặc máy" autocomplete="off">
-        </div>
-
-        <div class="header-controls">
-          <input type="date" class="header-date" id="d" aria-label="Chọn ngày">
-          <div class="seg-toggle" role="group" aria-label="Chọn buổi">
-            <button type="button" id="bs">Sáng</button>
-            <button type="button" id="bc">Chiều</button>
-          </div>
-          <button type="button" class="btn-app btn-outline-secondary" id="today">Hôm nay</button>
-          <button type="button" class="btn-icon-header" aria-label="Thông báo">
-            <i class="far fa-bell"></i>
-          </button>
-          <button type="button" class="avatar-header" aria-label="Người dùng" title="Quản trị">H</button>
-        </div>
-      </header>
-
-      <main class="app-content" id="app">
-        <!-- Mobile date/session controls -->
-        <div class="mobile-controls" style="display:none">
-          <input type="date" class="header-date" id="d-m" aria-label="Chọn ngày">
-          <div class="seg-toggle">
-            <button type="button" id="bs-m">Sáng</button>
-            <button type="button" id="bc-m">Chiều</button>
-          </div>
-          <button type="button" class="btn-app btn-outline-secondary" id="today-m">Hôm nay</button>
-        </div>
-
-        <!-- Page title -->
-        <div class="app-page-title" id="sec-dashboard">
-          <div class="app-page-title-icon"><i class="fas fa-tachometer-alt"></i></div>
-          <div>
-            <h1>Bảng điều hành hôm nay</h1>
-            <p>Phân công nhân sự · máy móc · chỉ tiêu khoa VLTL – PHCN</p>
-          </div>
-          <div class="app-page-title-actions">
-            <button type="button" class="btn-app btn-primary" onclick="document.getElementById('ab').click()">
-              <i class="fas fa-robot mr-1"></i> Trợ lý AI
-            </button>
-          </div>
-        </div>
-
-        <!-- KPI widgets -->
-        <div class="kpi-row" id="kpi">
-          <!-- filled by JS -->
-        </div>
-
-        <!-- AI Command -->
-        <div class="card-app" id="cmdbar">
-          <div class="card-header">
-            <span class="card-title"><i class="fas fa-robot mr-1"></i> Trợ lý AI – nhập lệnh tiếng Việt</span>
-          </div>
-          <div class="card-body">
-            <textarea id="cmd" placeholder="VD: Quyến nghỉ phép chiều mai · Thêm 2 máy siêu âm ở phòng 6.214" aria-label="Lệnh trợ lý AI"></textarea>
-            <div class="chip-examples">
-              <button type="button" class="chip-ex" data-cmd="Trúc nghỉ bù sáng thứ sáu">Trúc nghỉ bù sáng thứ sáu</button>
-              <button type="button" class="chip-ex" data-cmd="Quyến xin vào trễ 1h sáng nay">Quyến xin vào trễ 1h sáng nay</button>
-              <button type="button" class="chip-ex" data-cmd="Hương công tác thứ 3 và thứ 5 hàng tuần trong 3 tháng từ 3/11">Hương công tác T3,T5 3 tháng</button>
-              <button type="button" class="chip-ex" data-cmd="Thêm 2 máy siêu âm ở phòng 6.214">Thêm 2 máy siêu âm P.6.214</button>
-              <button type="button" class="chip-ex" data-cmd="Xóa máy M-005">Xóa máy M-005</button>
-            </div>
-            <div class="mt-2">
-              <button type="button" class="btn-app btn-primary" id="parse">Phân tích</button>
-              <button type="button" class="btn-app btn-outline-secondary ml-1" id="undo">Hoàn tác lần ghi vừa rồi</button>
-            </div>
-            <div id="res" class="mt-3"></div>
-          </div>
-        </div>
-
-        <!-- Absent -->
-        <div class="card-app" id="sec-absent">
-          <div class="card-header">
-            <span class="card-title">Vắng trong buổi đang xem</span>
-          </div>
-          <div class="card-body">
-            <div class="rb abs" id="abs" style="padding:0"></div>
-          </div>
-        </div>
-
-        <!-- Late -->
-        <div class="card-app" id="sec-late">
-          <div class="card-header">
-            <span class="card-title">Vào trễ / ra sớm 1h trong ngày <small class="text-muted font-weight-normal">(hạn mức 3 lần/quý)</small></span>
-          </div>
-          <div class="card-body">
-            <div class="rb late" id="late" style="padding:0"></div>
-          </div>
-        </div>
-
-        <!-- Target -->
-        <div id="sec-target">
-          <div id="ct"></div>
-        </div>
-
-        <!-- Legend -->
-        <div class="legend-bar">
-          <span>Vai trò:</span>
-          <span class="badge-pill-role BS">BS</span>
-          <span class="badge-pill-role CN">CN</span>
-          <span class="badge-pill-role ĐD">ĐD</span>
-          <span class="badge-pill-role in">cam = luân chuyển đến</span>
-          <span class="badge-pill-role ghost">gạch mờ = vắng</span>
-          <span>🛏 = tại giường</span>
-          <span>● xanh hoạt động · ● vàng bảo trì · ● đỏ hỏng</span>
-          <span>👆 bấm tên: SĐT, ngày phép, trễ/sớm</span>
-        </div>
-
-        <!-- Rooms -->
-        <div id="sec-rooms">
-          <h5 class="text-muted text-uppercase mb-3" style="font-size:0.8rem;letter-spacing:.05em;font-weight:700">Khu N4</h5>
-          <div class="f2 mb-4" id="f2"></div>
-
-          <h5 class="text-muted text-uppercase mb-3" style="font-size:0.8rem;letter-spacing:.05em;font-weight:700">Khu N6</h5>
-          <div class="f6 mb-4" id="f6"></div>
-
-          <h5 class="text-muted text-uppercase mb-3" style="font-size:0.8rem;letter-spacing:.05em;font-weight:700">
-            Tại giường <small id="bd" class="font-weight-normal"></small>
-          </h5>
-          <div class="bed-grid bed mb-3" id="bed"></div>
-
-          <div id="fx"></div>
-        </div>
-
-        <p id="st"></p>
-      </main>
+<header class="app-header" id="hd">
+  <button class="icon-btn" id="btnSb" aria-label="Thu / mở thanh bên"><i class="fas fa-bars"></i></button>
+  <div class="hd-brand d-lg-none"><img src="logo.png" alt="Logo bệnh viện" width="32" height="32"></div>
+  <div class="hd-search">
+    <i class="fas fa-search" aria-hidden="true"></i>
+    <input id="q" type="search" placeholder="Tìm kỹ thuật, trang…  (phím /)" aria-label="Tìm kiếm" autocomplete="off">
+    <div id="qres" class="qres" hidden></div>
+  </div>
+  <div class="hd-right">
+    <button class="icon-btn" id="btnTheme" aria-label="Đổi giao diện Sáng / Tối"><i class="fas fa-moon"></i></button>
+    <button class="icon-btn pos-rel" id="btnBell" aria-label="Thông báo"><i class="fas fa-bell"></i><span class="dot" id="bellDot" hidden></span></button>
+    <div class="hd-user">
+      <div class="d-none d-md-block text-right lh"><b>Quản trị viên</b><small>BS.CKI Trần Cồng Hùng</small></div>
+      <button class="avatar" id="btnAdm" aria-label="Vào trang quản trị">TH</button>
     </div>
   </div>
+</header>
 
-  <!-- Modal + Toast + FAB -->
-  <div class="ov" id="ov" role="dialog" aria-modal="true"><div class="md" id="md"></div></div>
-  <div id="toast" role="status" aria-live="polite"></div>
-  <button type="button" class="fab-ai" id="fabAi" aria-label="Mở Trợ lý AI"><i class="fas fa-robot"></i></button>
+<aside class="app-sidebar" id="sb" aria-label="Điều hướng chính">
+  <div class="sb-logo">
+    <img src="logo.png" alt="Logo Bệnh viện YHCT TP.HCM" width="40" height="40">
+    <div class="sb-name"><b>Bệnh viện Y học cổ truyền TP.HCM</b><small>Khoa VLTL – PHCN</small></div>
+  </div>
+  <nav id="menu" class="sb-scroll"></nav>
+</aside>
+<div class="sb-mask" id="sbMask"></div>
 
-  <script src="assets/js/app.js"></script>
+<main class="app-main">
+  <div class="page-title" id="pt"></div>
+  <div id="view" tabindex="-1"></div>
+</main>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script>
+/* Báo lỗi tải script / lỗi JS ngay trên trang để dễ chẩn đoán */
+addEventListener('error',function(e){var t=e.target&&e.target.src,m=t?('Không tải được: '+t):(e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')');
+ var b=document.getElementById('errbar')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbar'}));
+ b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:999;background:#d92550;color:#fff;padding:8px 14px;font:13px system-ui';b.innerHTML+='<div>⚠ '+m.replace(/</g,'&lt;')+'</div>'},true);
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/perfect-scrollbar/1.5.5/perfect-scrollbar.min.js"></script>
+<!-- data.js: dữ liệu cũ (TECH, QS, KEYS, SUBJ, SCH…) cắt từ index.html cũ + dòng window.VLTL={...} -->
+<script src="assets/js/data.js?v=5"></script>
+<script src="assets/js/app.js?v=6"></script>
+<script src="assets/js/khoa.js?v=1"></script>
 </body>
 </html>
