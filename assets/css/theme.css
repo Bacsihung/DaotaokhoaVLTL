@@ -161,3 +161,37 @@ html[data-theme=dark] .sb-scroll h6{color:#8b97ad}
 .arow:hover{background:var(--hov)}
 .pt-ic{transition:transform .2s}.page-title:hover .pt-ic{transform:scale(1.07)}
 @media(hover:none){.card:hover,.hero:hover{box-shadow:var(--sh)}.card.widget:hover,.card.lead-card:hover,.card.link:hover,.hero:hover,.rm:hover,.chp:hover,.ab:hover,.opt:hover{transform:none}}
+
+
+/* hover + dieu hanh khoa + cong dang nhap */
+.card:hover,.widget:hover,.room-card:hover,.kpi-hit:hover{transform:translateY(-2px);box-shadow:0 .6rem 1.4rem rgba(4,9,20,.08)}
+.kpi-hit{border:0;background:var(--card);text-align:left;cursor:pointer;display:flex;gap:12px;align-items:center;width:100%;border-radius:8px;padding:12px;box-shadow:var(--sh)}
+.row>.kpi-hit,.row>button.kpi-hit{flex:1 1 140px;max-width:none}
+.f2{display:grid;grid-template-columns:1.25fr .5fr 1.2fr;grid-template-areas:"a201 a201 a204" "a200 hall a204" "a208 hall a207a" "a208 hall a207b";gap:.85rem}
+.f6{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem}
+.fx,.bed-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.85rem}
+.hall{grid-area:hall;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;letter-spacing:.3em;color:var(--mut);border:2px dashed var(--bd);border-radius:8px}
+.room-card{background:var(--card);border:1px solid var(--bd);border-radius:8px;display:flex;flex-direction:column;min-height:90px;transition:.2s}
+.room-card .rh{display:flex;justify-content:space-between;padding:.5rem .8rem;background:rgba(63,106,216,.06);font-weight:600}
+.room-card .rb{padding:.55rem .8rem;display:flex;flex-wrap:wrap;gap:4px}
+.badge-pill-role{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:50px;font-size:12px;font-weight:600;margin:2px;cursor:pointer;background:#eef0f3}
+.badge-pill-role.BS{background:#fde7f0;color:#9b2c5a}
+.badge-pill-role.CN{background:#dbe9ff;color:#1e4d9c}
+.badge-pill-role.in{background:#fff1da}
+.badge-pill-role.ghost{opacity:.5;text-decoration:line-through}
+.badge-pill-role.hit,.m1.hit{outline:2px solid #f7b924}
+.m1{display:inline-flex;gap:6px;padding:2px 8px;border:1px solid var(--bd);border-radius:6px;font-size:12px;margin:2px}
+.m1::before{content:"";width:8px;height:8px;border-radius:50%;background:#3ac47d;align-self:center}
+.m1.warn::before{background:#f7b924}
+.m1.bad::before{background:#d92550}
+.bar{position:relative;height:16px;background:#e9eef5;border-radius:8px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:#7fb8ee}
+.bar span{position:relative;display:block;text-align:center;font-size:11px;font-weight:700;line-height:16px}
+#roleGate{position:fixed;inset:0;z-index:5000;background:linear-gradient(160deg,#eef3fb,#f7f1e8);display:flex;align-items:center;justify-content:center;padding:24px}
+.gate-card{background:#fff;border-radius:16px;box-shadow:0 1rem 3rem rgba(20,40,80,.12);padding:36px 28px;max-width:460px;width:100%;text-align:center}
+.gate-card h1{font-size:20px;margin:12px 0 4px}
+.gate-card h2{font-size:16px;color:#3f6ad8;margin:8px 0}
+.slogan{font-weight:700;letter-spacing:.04em}
+.gate-btns{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.none{color:var(--mut);font-style:italic}
+@media(max-width:767px){.f2,.f6{grid-template-columns:1fr;grid-template-areas:none}.hall{writing-mode:horizontal-tb;min-height:36px}}
