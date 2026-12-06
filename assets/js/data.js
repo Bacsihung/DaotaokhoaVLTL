@@ -1,5 +1,7 @@
 /* data.js – dữ liệu tách từ index.html cũ (API, danh mục kỹ thuật, ngân hàng câu hỏi, phân phòng mặc định) */
 const API='https://script.google.com/macros/s/AKfycbyU3WfQDzlEstE-j8NdWUxpnaE6iCc_nrv8T_d2P70HV81ByvbqhfHHE0eGqGj_5k4N/exec',TOKEN='ZXCVBNMASDFGHJKL'/* giữ khớp Code.gs; không commit TOKEN thật lên repo public nếu có thể */;
+/* API của Google Sheet "QUẢN LÝ KHOA VLTL" (Apps Script gắn với sheet: Code.gs + map.gs) dùng cho mục Điều hành khoa */
+const KHOA_API='https://script.google.com/macros/s/AKfycbz1iD18hCu4NySf6-9RsHQV79R2cmHUsw4trWKZHL9B0Vebq2xiw6FcfNiAjOxYYMYV3g/exec';
 const mk=(b,s)=>s.split(";").map((x,i)=>{const[p,t]=x.split("|");return [(i+1)+". "+t,b+"#page="+p]});
 const PB="drv:0",PY="drv:2",PK="drv:1";
 const COM="1|Điều trị bằng parafin;3|Tập nằm đúng tư thế cho người bệnh liệt nửa người;6|Tập với xe đạp tập;9|Điều trị bằng tia hồng ngoại;11|Điều trị bằng chườm ngải cứu;12|Điều trị bằng nhiệt lạnh (chườm lạnh);14|Tập lăn trở khi nằm;17|Tập thay đổi tư thế từ nằm sang ngồi;20|Tập vận động chủ động";
@@ -699,4 +701,4 @@ foo:{t:'Kỹ thuật can thiệp PHCN bằng nẹp bàn chân FO',q:[
 ['Tái khám sau cấp nẹp:','Định kỳ 3–6 tháng/lần','1–2 tuần/lần','Mỗi ngày','2 năm/lần']]}
 });
 KEYS[1].push('dkxe','raxe','vdtho','haitay','taymat','taymieng','adl2','dungcu','noi','giaotiep','dangdi2','bergb','di6p','whoo','foo');
-window.VLTL={API,TOKEN,SUBJ,TECH,CHECK,QS,KEYS,NQ,NSET,LB,SCH,STAFF};
+window.VLTL={API,TOKEN,KHOA_API,SUBJ,TECH,CHECK,QS,KEYS,NQ,NSET,LB,SCH,STAFF};
