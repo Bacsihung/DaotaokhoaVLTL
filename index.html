@@ -2,128 +2,70 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Khoa VLTL – PHCN | Quản lý đào tạo</title>
+<title>Khoa VLTL – PHCN | Điều hành khoa & Đào tạo học viên</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Quản lý nhân sự, máy móc và đào tạo học viên – Khoa Vật lý trị liệu – Phục hồi chức năng, Bệnh viện Y học cổ truyền TP. Hồ Chí Minh">
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&subset=vietnamese&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/perfect-scrollbar/1.5.5/css/perfect-scrollbar.min.css">
-<link rel="stylesheet" href="assets/css/theme.css?v=6">
+<link rel="stylesheet" href="assets/css/theme.css?v=7">
 <script>
-try {
-  document.documentElement.dataset.theme =
-    localStorage.getItem('vltl_theme') ||
-    (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
-} catch (e) {}
+try{document.documentElement.dataset.theme=localStorage.getItem('vltl_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}
+/* chưa đăng nhập → hiện màn hình đăng nhập ngay, tránh nhấp nháy giao diện chính */
+try{if(!sessionStorage.getItem('vltl_adm')&&!sessionStorage.getItem('vltl_stf')&&sessionStorage.getItem('vltl_role')!=='hv')document.documentElement.classList.add('is-login')}catch(e){document.documentElement.classList.add('is-login')}
 </script>
 </head>
-<body class="auth-locked">
-
-<!-- Đăng nhập chung: nhân viên/quản trị nhập PIN; học viên vào không cần PIN -->
-<section id="loginScreen" class="auth-screen" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
-  <div class="auth-card">
-    <img
-      class="auth-logo"
-      src="logo.png"
-      alt="Logo Bệnh viện Y học cổ truyền TP. Hồ Chí Minh"
-      width="84"
-      height="84"
-    >
-    <h1 id="loginTitle">Bệnh viện Y học cổ truyền TP. Hồ Chí Minh</h1>
-    <p class="auth-slogan">Thân thiện – Tận tâm – Hiệu quả</p>
-    <h2>Khoa Vật lý trị liệu – Phục hồi chức năng</h2>
-
-    <div id="loginButtons" class="auth-roles">
-      <button type="button" class="auth-role-btn" id="loginAdmin">
-        <i class="fas fa-user-shield" aria-hidden="true"></i>
-        <span>Quản trị viên</span>
-      </button>
-      <button type="button" class="auth-role-btn" id="loginStaff">
-        <i class="fas fa-user-md" aria-hidden="true"></i>
-        <span>Nhân viên khoa</span>
-      </button>
-      <button type="button" class="auth-role-btn" id="loginStudent">
-        <i class="fas fa-user-graduate" aria-hidden="true"></i>
-        <span>Học viên</span>
-      </button>
-    </div>
-
-    <form id="pinForm" class="auth-pin-form" hidden>
-      <label id="pinTitle" for="loginPin">Nhập PIN</label>
-      <input
-        id="loginPin"
-        type="password"
-        class="form-control"
-        autocomplete="current-password"
-        inputmode="numeric"
-        maxlength="64"
-        required
-      >
-      <p id="loginError" class="auth-error" role="alert" aria-live="assertive"></p>
-      <div class="auth-pin-actions">
-        <button type="button" class="btn btn-light" id="pinBack">Quay lại</button>
-        <button type="submit" class="btn btn-primary" id="pinSubmit">Đăng nhập</button>
-      </div>
-    </form>
-  </div>
-</section>
-
+<body>
 <a class="skip" href="#view">Bỏ qua điều hướng</a>
 
-<header class="app-header" id="hd">
-  <button class="icon-btn" id="btnSb" type="button" aria-label="Thu / mở thanh bên">
-    <i class="fas fa-bars" aria-hidden="true"></i>
-  </button>
-
-  <div class="hd-brand d-lg-none">
-    <img src="logo.png" alt="Logo bệnh viện" width="32" height="32">
+<!-- ========== MÀN HÌNH ĐĂNG NHẬP ========== -->
+<div id="login" class="login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <div class="login-box">
+    <img class="login-logo" src="logo.png" alt="Logo Bệnh viện Y học cổ truyền TP. Hồ Chí Minh" width="84" height="84">
+    <div class="login-hosp">Bệnh viện Y học cổ truyền TP. Hồ Chí Minh</div>
+    <div class="login-slogan">Thân thiện – Tận tâm – Hiệu quả</div>
+    <h1 class="login-dept" id="loginTitle">Khoa Vật lý trị liệu – Phục hồi chức năng</h1>
+    <p class="login-hint">Chọn vai trò để đăng nhập</p>
+    <div class="login-roles" role="group" aria-label="Chọn vai trò">
+      <button type="button" class="login-role" data-role="admin" aria-pressed="false"><i class="fas fa-user-shield" aria-hidden="true"></i><b>Quản trị viên</b><small>Cần mật khẩu</small></button>
+      <button type="button" class="login-role" data-role="staff" aria-pressed="false"><i class="fas fa-user-tie" aria-hidden="true"></i><b>Nhân viên khoa</b><small>Cần mật khẩu</small></button>
+      <button type="button" class="login-role" data-role="hv" aria-pressed="false"><i class="fas fa-user-graduate" aria-hidden="true"></i><b>Học viên</b><small>Không cần mật khẩu</small></button>
+    </div>
+    <form id="loginForm" hidden autocomplete="off">
+      <label for="loginPin" id="loginLbl">Mật khẩu</label>
+      <div class="login-pin"><input id="loginPin" type="password" class="form-control" autocomplete="current-password" required><button type="button" id="loginEye" class="btn btn-soft" aria-label="Hiện hoặc ẩn mật khẩu"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
+      <div id="loginErr" class="login-err" role="alert"></div>
+      <button type="submit" class="btn btn-primary btn-block" id="loginGo">Đăng nhập</button>
+    </form>
   </div>
+</div>
 
+<header class="app-header" id="hd">
+  <button class="icon-btn" id="btnSb" aria-label="Thu / mở thanh bên"><i class="fas fa-bars"></i></button>
+  <div class="hd-brand d-lg-none"><img src="logo.png" alt="Logo bệnh viện" width="32" height="32"></div>
   <div class="hd-search">
     <i class="fas fa-search" aria-hidden="true"></i>
-    <input
-      id="q"
-      type="search"
-      placeholder="Tìm kỹ thuật, trang… (phím /)"
-      aria-label="Tìm kiếm"
-      autocomplete="off"
-    >
+    <input id="q" type="search" placeholder="Tìm trang, kỹ thuật…  (phím /)" aria-label="Tìm kiếm" autocomplete="off">
     <div id="qres" class="qres" hidden></div>
   </div>
-
   <div class="hd-right">
-    <button class="icon-btn" id="btnTheme" type="button" aria-label="Đổi giao diện Sáng / Tối">
-      <i class="fas fa-moon" aria-hidden="true"></i>
-    </button>
-    <button class="icon-btn pos-rel" id="btnBell" type="button" aria-label="Thông báo">
-      <i class="fas fa-bell" aria-hidden="true"></i>
-      <span class="dot" id="bellDot" hidden></span>
-    </button>
-
+    <button class="icon-btn" id="btnTheme" aria-label="Đổi giao diện Sáng / Tối"><i class="fas fa-moon"></i></button>
+    <button class="icon-btn pos-rel" id="btnBell" aria-label="Thông báo"><i class="fas fa-bell"></i><span class="dot" id="bellDot" hidden></span></button>
     <div class="hd-user">
-      <div class="d-none d-md-block text-right lh">
-        <b id="roleLabel">Người dùng</b>
-        <small id="roleSub">Khoa VLTL – PHCN</small>
-      </div>
-      <button class="avatar" id="btnAdm" type="button" aria-label="Vai trò hiện tại" title="Vai trò hiện tại">
-        VL
-      </button>
-      <button class="icon-btn" id="btnLogout" type="button" aria-label="Đăng xuất" title="Đăng xuất">
-        <i class="fas fa-sign-out-alt" aria-hidden="true"></i>
-      </button>
+      <div class="d-none d-md-block text-right lh"><b></b><small></small></div>
+      <button class="avatar" id="btnAdm" aria-label="Về trang chính"></button>
     </div>
+    <button class="icon-btn" id="btnLogout" aria-label="Đăng xuất" title="Đăng xuất"><i class="fas fa-sign-out-alt"></i></button>
   </div>
 </header>
 
 <aside class="app-sidebar" id="sb" aria-label="Điều hướng chính">
   <div class="sb-logo">
-    <img src="logo.png" alt="Logo Bệnh viện YHCT TP.HCM" width="40" height="40">
-    <div class="sb-name">
-      <b>Bệnh viện Y học cổ truyền TP.HCM</b>
-      <small>Khoa VLTL – PHCN</small>
-    </div>
+    <img src="logo.png" alt="Logo Bệnh viện Y học cổ truyền TP.HCM" width="40" height="40">
+    <div class="sb-name"><b>Bệnh viện Y học cổ truyền TP.HCM</b><small>Khoa VLTL – PHCN</small></div>
   </div>
   <nav id="menu" class="sb-scroll"></nav>
 </aside>
@@ -137,25 +79,14 @@ try {
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <script>
-/* Báo lỗi tải script / lỗi JavaScript ngay trên trang để dễ chẩn đoán */
-addEventListener('error', function (e) {
-  var t = e.target && e.target.src;
-  var m = t
-    ? ('Không tải được: ' + t)
-    : (e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')');
-
-  var b = document.getElementById('errbar') ||
-    document.body.appendChild(Object.assign(document.createElement('div'), { id: 'errbar' }));
-
-  b.style.cssText =
-    'position:fixed;left:0;right:0;bottom:0;z-index:999;background:#d92550;color:#fff;padding:8px 14px;font:13px system-ui';
-  b.innerHTML += '<div>⚠ ' + m.replace(/</g, '&lt;') + '</div>';
-}, true);
+/* Báo lỗi tải script / lỗi JS ngay trên trang để dễ chẩn đoán */
+addEventListener('error',function(e){var t=e.target&&e.target.src,m=t?('Không tải được: '+t):(e.message+' ('+(e.filename||'').split('/').pop()+':'+e.lineno+')');
+ var b=document.getElementById('errbar')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'errbar'}));
+ b.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:999;background:#d92550;color:#fff;padding:8px 14px;font:13px system-ui';b.innerHTML+='<div>⚠ '+m.replace(/</g,'&lt;')+'</div>'},true);
 </script>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/perfect-scrollbar/1.5.5/perfect-scrollbar.min.js"></script>
-<script src="assets/js/data.js?v=6"></script>
-<script src="assets/js/app.js?v=6"></script>
+<script src="assets/js/data.js?v=7"></script>
+<script src="assets/js/app.js?v=7"></script>
 </body>
 </html>
