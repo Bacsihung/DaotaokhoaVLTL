@@ -12,13 +12,31 @@ const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replac
 let open=LS('open',{}),students=LS('sv',[]),results=LS('res',[]),FILES=[],ROOMS2=null,ERR='',S={},TAB='w',ADM='',UNDO=null;
 try{ADM=sessionStorage.getItem('vltl_adm')||''}catch(e){}
 let STF='';try{STF=sessionStorage.getItem('vltl_stf')||''}catch(e){}
+let ROLE='';
+try{
+  ROLE=sessionStorage.getItem('vltl_role')||(ADM?'admin':STF?'staff':'');
+}catch(e){}
+if(ROLE==='admin'&&!ADM)ROLE='';
+if(ROLE==='staff'&&!STF)ROLE='';
+if(!['admin','staff','student'].includes(ROLE))ROLE='';
 const ICON={home:'fa-home',rules:'fa-book',rooms:'fa-th-large',user:'fa-user-md',admin:'fa-lock',file:'fa-file-alt',chart:'fa-chart-pie',check:'fa-user-check'};
 
 /* ===== API (giữ nguyên giao thức Apps Script) ===== */
 async function api(p,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);
  try{const u=API+'?'+new URLSearchParams({token:TOKEN,origin:location.origin,_t:Date.now(),...p});
   const r=await fetch(u,{cache:'no-store',signal:c.signal,...(body?{method:'POST',body:JSON.stringify(body)}:{})});const jj=await r.json();if(jj&&jj.error==='pin'&&(ADM||STF)&&p.action!=='auth'&&p.action!=='authRole')sessionExpired();return jj}finally{clearTimeout(t)}}
-function sessionExpired(){ADM='';STF='';try{sessionStorage.removeItem('vltl_adm');sessionStorage.removeItem('vltl_stf')}catch(e){}buildMenu();toast('Phiên đăng nhập đã hết hạn hoặc mật khẩu đã đổi. Vui lòng đăng nhập lại.',1);if(/^#\/(quantri|diemdanh)/.test(location.hash))location.hash='#/'}
+function sessionExpired(){
+  ADM='';
+  STF='';
+  ROLE='';
+  try{
+    sessionStorage.removeItem('vltl_adm');
+    sessionStorage.removeItem('vltl_stf');
+    sessionStorage.removeItem('vltl_role');
+  }catch(e){}
+  showLoginScreen('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  if(/^#\/(quantri|diemdanh)/.test(location.hash))location.hash='#/';
+}
 async function pull(fresh){if(!OK)return;
  const fast=fresh?Promise.resolve(false):loadStudentsFast();   // tải Excel học viên song song với config/tree (dùng ID file đã nhớ)
  const [c,t]=await Promise.allSettled([api({action:'config'}),api(fresh?{action:'tree',fresh:1}:{action:'tree'})]);
@@ -64,21 +82,34 @@ const MENU=[['h','Menu chính'],['#/','Trang chủ','home'],['#/noiquy','Nội q
  ['h','Đối tượng thực hành'],...SUBJ.map((s,i)=>['#/doituong/'+i,s,'user']),['h','Quản trị'],['#/quantri','Quản trị viên','admin']];
 const ADM_SUB=[['tong-quan','Tổng quan','fa-chart-bar'],['mo-thi','Mở thi và chọn đề','fa-door-open'],['vong-quay','Vòng quay bảng kiểm','fa-dice'],['ket-qua','Kết quả thi','fa-file-signature'],['kiem-tra','Kiểm tra dữ liệu','fa-database'],['nhat-ky','Nhật ký thao tác','fa-history']];
 function roleNow(){try{return sessionStorage.getItem('vltl_role')||(ADM?'admin':STF?'staff':'')}catch(e){return ADM?'admin':STF?'staff':''}}
-function buildMenu(){const role=roleNow();
- const item=(h,ic,lb)=>`<a href="${h}" data-h="${h}"><i class="fas ${ic}" aria-hidden="true"></i><span>${lb}</span></a>`;
- const sub=(h,ic,lb)=>`<a class="sub" href="${h}" data-h="${h}"><i class="fas ${ic}" aria-hidden="true"></i><span>${lb}</span></a>`;
- let html='';
- if(role==='student'||!role){
-  html+=`<h6>Menu chính</h6>`+item('#/','fa-home','Trang chủ')+item('#/noiquy','fa-book','Nội quy')+item('#/phanphong','fa-th-large','Danh sách phân phòng')+`<h6>Đối tượng thực hành</h6>`+SUBJ.map((s,i)=>item('#/doituong/'+i,'fa-user-md',s)).join('');
- }else{
-  html+=`<h6>Điều hành khoa</h6>`+item('#/khoa','fa-tachometer-alt','Tổng quan')+sub('#/khoa/vang','fa-user-slash','Vắng / Nghỉ phép')+sub('#/khoa/tre','fa-clock','Vào trễ – Ra sớm')+sub('#/khoa/chitieu','fa-chart-line','Chỉ tiêu')+sub('#/khoa/sodo','fa-th-large','Sơ đồ phòng');
-  html+=`<h6>Đào tạo học viên</h6>`+(role==='admin'?item('#/quantri/tong-quan','fa-chart-bar','Tổng quan'):item('#/daotao','fa-chart-bar','Tổng quan'))+item('#/phanphong','fa-th-large','Danh sách phân phòng')+item('#/diemdanh','fa-user-check','Điểm danh');
-  if(role==='admin')html+=ADM_SUB.filter(x=>x[0]!=='tong-quan').map(x=>sub('#/quantri/'+x[0],x[2],x[1])).join('');
- }
- $('#menu').innerHTML=html;
- const who=$('.hd-user b'),subn=$('.hd-user small');
- if(who)who.textContent=role==='admin'?'Quản trị viên':role==='staff'?'Nhân viên khoa':role==='student'?'Học viên':'Chưa đăng nhập';
- if(subn)subn.textContent=role==='admin'?'BS.CKI Trần Cồng Hùng':role==='staff'?'Khoa VLTL – PHCN':role==='student'?'Thực hành tại khoa':'Chọn vai trò để vào';
+function buildMenu(){
+  const STUDENT_MENU=[
+    ['h','Học viên'],
+    ['#/','Trang chủ','home'],
+    ['#/noiquy','Nội quy','rules'],
+    ['#/phanphong','Danh sách phân phòng','rooms'],
+    ['h','Đối tượng thực hành'],
+    ...SUBJ.map((s,i)=>['#/doituong/'+i,s,'user'])
+  ];
+
+  const STAFF_MENU=[
+    ['h','Nhân viên khoa'],
+    ['#/','Trang chủ','home'],
+    ['#/phanphong','Danh sách phân phòng','rooms'],
+    ['#/diemdanh','Điểm danh','check']
+  ];
+
+  const items=ROLE==='student'?STUDENT_MENU:
+             ROLE==='staff'?STAFF_MENU:
+             MENU;
+
+  $('#menu').innerHTML=items.map(m=>
+    m[0]==='h'
+      ?`<h6>${esc(m[1])}</h6>`
+      :`<a href="${m[0]}" data-h="${m[0]}"><i class="fas ${ICON[m[2]]||'fa-circle'}" aria-hidden="true"></i><span>${esc(m[1])}</span></a>`
+  ).join('')+(ROLE==='admin'
+    ?ADM_SUB.map(x=>`<a class="sub" href="#/quantri/${x[0]}" data-h="#/quantri/${x[0]}"><i class="fas ${x[2]}" aria-hidden="true"></i><span>${esc(x[1])}</span></a>`).join('')
+    :'');
 }
 buildMenu();
 try{new PerfectScrollbar('#menu')}catch(e){}
@@ -249,9 +280,171 @@ async function flush(){const q=LS('vltl_pending_results',[]);if(!q.length||!OK)r
 addEventListener('online',flush);
 
 /* ===== Quản trị ===== */
-async function login(){const p=await ask({title:'Quản trị viên',msg:'Nhập mật khẩu để vào trang quản trị.',input:'password',ok:'Đăng nhập'});if(!p)return false;
- if(!OK){toast('Chưa cấu hình kết nối Google Drive (API)',1);return false}
- try{const r=await api({action:'auth'},{pin:p});if(r&&r.ok){ADM=r.tok||p;try{sessionStorage.setItem('vltl_adm',ADM)}catch(e){}toast('Đã đăng nhập quản trị');if(r.weak)toast('⚠ Bảo mật: mật khẩu quản trị đang là mặc định. Hãy đặt ADMIN_PIN trong Script properties.',1);buildMenu();audit('Đăng nhập quản trị');bellUpdate();return true}audit('Đăng nhập quản trị thất bại','Không xác định');toast('Sai mật khẩu',1)}catch(e){toast('Không kết nối được máy chủ',1)}return false}
+async function login(){
+  return ROLE==='admin'&&!!ADM;
+}
+let pendingRole='';
+
+function setRoleHeader(){
+  const labels={
+    admin:['Quản trị viên','Quản lý hệ thống'],
+    staff:['Nhân viên khoa','Điều hành khoa'],
+    student:['Học viên','Khoa VLTL – PHCN']
+  };
+  const info=labels[ROLE]||['Người dùng','Khoa VLTL – PHCN'];
+
+  if($('#roleLabel'))$('#roleLabel').textContent=info[0];
+  if($('#roleSub'))$('#roleSub').textContent=info[1];
+  if($('#btnAdm')){
+    $('#btnAdm').textContent=ROLE==='admin'?'TH':ROLE==='staff'?'NV':'HV';
+  }
+}
+
+function showLoginScreen(message){
+  const screen=$('#loginScreen');
+  if(!screen)return;
+
+  document.body.classList.add('auth-locked');
+  screen.hidden=false;
+  $('#loginButtons').hidden=false;
+  $('#pinForm').hidden=true;
+  $('#loginPin').value='';
+  $('#loginError').textContent=message||'';
+  setTimeout(()=>$('#loginAdmin').focus(),0);
+}
+
+function showPinForm(role){
+  pendingRole=role;
+  $('#loginButtons').hidden=true;
+  $('#pinForm').hidden=false;
+  $('#pinTitle').textContent=role==='admin'
+    ?'Nhập PIN Quản trị viên'
+    :'Nhập PIN Nhân viên khoa';
+  $('#loginError').textContent='';
+  $('#loginPin').value='';
+  $('#loginPin').focus();
+}
+
+async function submitPinLogin(e){
+  e.preventDefault();
+  const pin=$('#loginPin').value.trim();
+
+  if(!pin){
+    $('#loginError').textContent='Vui lòng nhập PIN.';
+    $('#loginPin').focus();
+    return;
+  }
+
+  if(!OK){
+    $('#loginError').textContent='Chưa cấu hình kết nối máy chủ.';
+    return;
+  }
+
+  const button=$('#pinSubmit');
+  button.disabled=true;
+  button.textContent='Đang xác minh…';
+
+  try{
+    const result=await api({action:'authRole'},{pin});
+
+    if(!result||result.error||!result.ok){
+      throw new Error('PIN không đúng hoặc tài khoản không có quyền này.');
+    }
+
+    if(result.role!==pendingRole){
+      throw new Error('PIN hợp lệ nhưng không thuộc vai trò đã chọn.');
+    }
+
+    completeLogin(result.role,result.tok||pin);
+  }catch(error){
+    $('#loginError').textContent=error.message||'Không xác minh được PIN.';
+    $('#loginPin').select();
+  }finally{
+    button.disabled=false;
+    button.textContent='Đăng nhập';
+  }
+}
+
+function completeLogin(role,token){
+  ROLE=role;
+  ADM=role==='admin'?String(token||''):'';
+  STF=role==='staff'?String(token||''):'';
+
+  try{
+    sessionStorage.setItem('vltl_role',role);
+    if(ADM)sessionStorage.setItem('vltl_adm',ADM);
+    else sessionStorage.removeItem('vltl_adm');
+    if(STF)sessionStorage.setItem('vltl_stf',STF);
+    else sessionStorage.removeItem('vltl_stf');
+  }catch(e){}
+
+  $('#loginScreen').hidden=true;
+  document.body.classList.remove('auth-locked');
+  setRoleHeader();
+  buildMenu();
+  location.hash='#/';
+  route();
+
+  pull().catch(()=>{}).finally(()=>{
+    HC.done=true;
+    flush();
+    flushLeaves();
+    bellUpdate();
+  });
+
+  toast('Đã đăng nhập');
+}
+
+function bindLogin(){
+  $('#loginAdmin').onclick=()=>showPinForm('admin');
+  $('#loginStaff').onclick=()=>showPinForm('staff');
+  $('#loginStudent').onclick=()=>completeLogin('student','');
+
+  $('#pinBack').onclick=()=>{
+    pendingRole='';
+    $('#pinForm').hidden=true;
+    $('#loginButtons').hidden=false;
+    $('#loginError').textContent='';
+    $('#loginAdmin').focus();
+  };
+
+  $('#pinForm').addEventListener('submit',submitPinLogin);
+
+  $('#btnLogout').onclick=()=>{
+    if(S.tm&&!confirm('Bạn đang làm bài thi. Đăng xuất sẽ làm mất bài thi chưa nộp. Tiếp tục?'))return;
+
+    clearInterval(S.tm);
+    S.tm=0;
+    window.onbeforeunload=null;
+    ADM='';
+    STF='';
+    ROLE='';
+    pendingRole='';
+
+    try{
+      sessionStorage.removeItem('vltl_adm');
+      sessionStorage.removeItem('vltl_stf');
+      sessionStorage.removeItem('vltl_role');
+    }catch(e){}
+
+    buildMenu();
+    showLoginScreen('');
+  };
+
+  $('#btnAdm').onclick=()=>{
+    if(ROLE==='admin')location.hash='#/quantri';
+    else toast('Vai trò hiện tại không có quyền quản trị.',1);
+  };
+
+  if(ROLE){
+    $('#loginScreen').hidden=true;
+    document.body.classList.remove('auth-locked');
+    setRoleHeader();
+    buildMenu();
+  }else{
+    showLoginScreen('');
+  }
+}
 /* ===== Thông báo (chuông): nghỉ phép của học viên → Quản trị viên ===== */
 const NOTIF='vltl_notif',NREAD='vltl_notif_read';
 function notify(msg,id,t){const L=LS(NOTIF,[]);id=String(id||('n'+Date.now()));if(L.some(x=>x.id===id))return false;L.push({id,t:t||new Date().toLocaleString('vi-VN'),msg:String(msg)});SV(NOTIF,L.slice(-100));bellUpdate();return true}
@@ -896,18 +1089,86 @@ async function pruneRooms(){if(!ADM||!OK||!ROOMS2||!hideStale()||PRUNING)return;
 /* ===================== HẾT TỰ XÓA ===================== */
 
 /* ===== Router (hash) — #/doituong/1, #/thi/1/0 … ===== */
+function canAccessRoute(role,path){
+  if(role==='admin')return true;
+  if(role==='staff')return ['', 'phanphong', 'diemdanh'].includes(path);
+  if(role==='student')return ['', 'noiquy', 'phanphong', 'doituong',
+    'kythuat', 'bangkiem', 'ontap', 'thi', 'nghiphep'].includes(path);
+  return false;
+}
 function showErr(e){console.error(e);view.innerHTML=`<div class="alert alert-danger"><b>Lỗi hiển thị:</b> ${esc(e&&e.message||e)}<br><small>Nhấn Ctrl+F5 để tải lại. Nếu vẫn lỗi, chụp dòng này gửi người phát triển.</small></div>`}
-function route(){const h=location.hash.replace(/^#\/?/,''),[path,qs]=h.split('?'),[p,a,b]=path.split('/'),n=v=>v===undefined?0:+v;
- const m={'':()=>R.home(),noiquy:()=>R.rules(),phanphong:()=>R.rooms(),doituong:()=>R.subj(n(a)),kythuat:()=>R.tech(n(a),0,qs&&decodeURIComponent(qs.replace(/^q=/,''))),bangkiem:()=>R.bk(n(a)),ontap:()=>R.rev(n(a)),thi:()=>R.exam(n(a),n(b)),quantri:()=>R.admin(a),nghiphep:()=>R.leave(),diemdanh:()=>R.attend(),khoa:()=>window.KHOA&&window.KHOA.page(a||'tong-quan'),daotao:()=>{head('fa-chart-bar','Đào tạo học viên','Tổng quan theo đối tượng');view.innerHTML=homeChartHTML();homeChartBind()}};
- if(S.tm&&S.hash){if(location.hash===S.hash)return;if(!confirm('Bạn đang làm bài thi. Rời trang sẽ MẤT bài làm hiện tại và không được nộp. Bạn có chắc muốn rời?')){location.hash=S.hash;return}window.onbeforeunload=null}
- clearInterval(S.tm);S.tm=0;S.hash='';clearInterval(RTP);document.body.classList.remove('open');window.scrollTo(0,0);
- buildMenu();const cur='#/'+(p==='khoa'?'khoa'+(a?'/'+a:''):p)+((p==='doituong'||(p==='quantri'&&a))?'/'+a:'');$$('#menu a').forEach(x=>x.classList.toggle('on',x.dataset.h===cur||(p==='khoa'&&!a&&x.dataset.h==='#/khoa')));
- try{Promise.resolve((m[p]||m[''])()).catch(showErr)}catch(e){showErr(e)}view.focus({preventScroll:true})}
+function route(){
+  if(!ROLE){
+    if(typeof showLoginScreen==='function')showLoginScreen('');
+    return;
+  }
+
+  const h=location.hash.replace(/^#\/?/,'');
+  const [path,qs]=h.split('?');
+  const [p,a,b]=path.split('/');
+  const n=v=>v===undefined?0:+v;
+
+  if(!canAccessRoute(ROLE,p||'')){
+    location.hash='#/';
+    return;
+  }
+
+  const m={
+    '':()=>R.home(),
+    noiquy:()=>R.rules(),
+    phanphong:()=>R.rooms(),
+    doituong:()=>R.subj(n(a)),
+    kythuat:()=>R.tech(n(a),0,qs&&decodeURIComponent(qs.replace(/^q=/,''))),
+    bangkiem:()=>R.bk(n(a)),
+    ontap:()=>R.rev(n(a)),
+    thi:()=>R.exam(n(a),n(b)),
+    quantri:()=>R.admin(a),
+    nghiphep:()=>R.leave(),
+    diemdanh:()=>R.attend()
+  };
+
+  if(S.tm&&S.hash){
+    if(location.hash===S.hash)return;
+    if(!confirm('Bạn đang làm bài thi. Rời trang sẽ MẤT bài làm hiện tại. Bạn có chắc muốn rời?')){
+      location.hash=S.hash;
+      return;
+    }
+    window.onbeforeunload=null;
+  }
+
+  clearInterval(S.tm);S.tm=0;S.hash='';
+  clearInterval(RTP);
+  document.body.classList.remove('open');
+  window.scrollTo(0,0);
+
+  buildMenu();
+  const cur='#/'+p+((p==='doituong'||(p==='quantri'&&a))?'/'+a:'');
+  $$('#menu a').forEach(x=>x.classList.toggle('on',x.dataset.h===cur));
+
+  try{
+    Promise.resolve((m[p]||m[''])()).catch(showErr);
+  }catch(e){
+    showErr(e);
+  }
+
+  view.focus({preventScroll:true});
+}
 addEventListener('hashchange',route);
 
 /* ===== Khởi động: skeleton → tải dữ liệu → hiển thị ===== */
-route();
-pull().catch(()=>{}).finally(()=>{HC.done=true;if(!S.tm&&!/^#\/thi/.test(location.hash)&&(ADM||(!/^#\/quantri/.test(location.hash)&&(STF||!/^#\/diemdanh/.test(location.hash)))))(/^#?\/?$/.test(location.hash)?homeChartRefresh():route());flush();flushLeaves();bellUpdate()});
+bindLogin();
+
+if(ROLE){
+  route();
+  pull().catch(()=>{}).finally(()=>{
+    HC.done=true;
+    if(/^#?\/?$/.test(location.hash))homeChartRefresh();
+    else route();
+    flush();
+    flushLeaves();
+    bellUpdate();
+  });
+}
 setInterval(()=>{if(document.visibilityState==='visible'&&OK&&!S.tm&&!DRAG&&Date.now()>RM_LOCK&&!document.querySelector('.md')&&/^#\/(doituong|phanphong)/.test(location.hash)){
  const sig=()=>JSON.stringify([open,ROOMS2,META,students.length]),b0=sig(),ae=document.activeElement;   // chỉ vẽ lại khi dữ liệu THỰC SỰ đổi, giữ vị trí cuộn, không ngắt lúc đang gõ
  api({action:'config'}).then(v=>{if(v.error)return;applyCfg(v);if(sig()!==b0&&!(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&document.activeElement===ae)){const y=scrollY;route();scrollTo(0,y)}}).catch(()=>{})}},30000);
