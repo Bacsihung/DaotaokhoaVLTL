@@ -80,7 +80,14 @@ const crumb=(extra='',right='')=>`<div class="mb-3 no-print d-flex flex-wrap" st
 /* ===== Menu / điều hướng ===== */
 const MENU=[['h','Menu chính'],['#/','Trang chủ','home'],['#/noiquy','Nội quy','rules'],['#/phanphong','Danh sách phân phòng','rooms'],['#/diemdanh','Điểm danh','check'],
  ['h','Đối tượng thực hành'],...SUBJ.map((s,i)=>['#/doituong/'+i,s,'user']),['h','Quản trị'],['#/quantri','Quản trị viên','admin']];
-const ADM_SUB=[['tong-quan','Tổng quan','fa-chart-bar'],['mo-thi','Mở thi và chọn đề','fa-door-open'],['vong-quay','Vòng quay bảng kiểm','fa-dice'],['ket-qua','Kết quả thi','fa-file-signature'],['kiem-tra','Kiểm tra dữ liệu','fa-database'],['nhat-ky','Nhật ký thao tác','fa-history']];
+const ADM_SUB=[
+ ['tong-quan','Tổng quan','fa-chart-pie'],
+ ['mo-thi','Mở thi và chọn đề','fa-door-open'],
+ ['vong-quay','Vòng quay bảng kiểm','fa-dice'],
+ ['ket-qua','Kết quả thi','fa-file-signature'],
+ ['hoc-vien','Danh sách học viên','fa-users'],
+ ['nhat-ky','Nhật ký thao tác','fa-history']
+];
 function roleNow(){try{return sessionStorage.getItem('vltl_role')||(ADM?'admin':STF?'staff':'')}catch(e){return ADM?'admin':STF?'staff':''}}
 function buildMenu(){
   const STUDENT_MENU=[
