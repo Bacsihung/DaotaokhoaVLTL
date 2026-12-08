@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var API_URL = 'DÁN_URL_WEB_APP_CỦA_APPS_SCRIPT_VÀO_ĐÂY';
+  var API_URL = 'https://script.google.com/macros/s/AKfycbwa9vAbnm5e3Z_q4c0e1YXbTBpAzG8U5Ac8IHizMYtufGBx5PGjBSwphpjIvBcpM57W-A/exec';
   var TIEU_DE = 'Trợ lý ảo PHCN';
   var CHAO = 'Xin chào, bạn có thể hỏi về chỉ định, chống chỉ định và thanh toán BHYT của các kỹ thuật PHCN.';
   var LUU_Y = 'Câu hỏi được lưu để thống kê. Không nhập tên hoặc thông tin định danh người bệnh.';
