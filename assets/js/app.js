@@ -987,7 +987,7 @@ const kprogress=(actual,target)=>Number(target)>0?(Number(actual)||0)/Number(tar
 function kctBlock(title,b){if(!b)return'';return `<div class="k-cb mb-3"><div class="k-ctt"><h4 class="mb-2">${esc(title)}</h4></div><table class="table table-sm table-borderless mb-0" style="font-size:.8rem">
  <tr><td>Ngày làm việc</td><td class="text-right">${knf(b.days)}</td></tr><tr><td>Lượt (100%)</td><td class="text-right">${knf(b.l100)}</td></tr><tr><td>Lượt (120%)</td><td class="text-right">${knf(b.l120)}</td></tr>
  <tr><td>Đã thực hiện</td><td class="text-right font-weight-bold">${knf(b.luot)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pl100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.luot,b.l120))}</td></tr>
- <tr><td>Doanh thu 100%</td><td class="text-right">${knf(b.d100)}</td></tr><tr><td>Đã thu</td><td class="text-right font-weight-bold">${knf(b.dt)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pd100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.dt,Number(b.d100)*1.2))}</td></tr></table></div>`}
+ <tr><td>Doanh thu 100%</td><td class="text-right">${knf(b.d100)}</td></tr><tr><td>Doanh thu 120%</td><td class="text-right">${knf((Number(b.d100)||0)*1.2)}</td></tr><tr><td>Đã thu</td><td class="text-right font-weight-bold">${knf(b.dt)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pd100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.dt,Number(b.d100)*1.2))}</td></tr></table></div>`}
 function krenderTarget(){const t=KH.d&&KH.d.target,el=$('#k-ct');if(!el)return;
  if(!t){el.innerHTML='<div class="card"><div class="card-body"><span class="k-none">Chưa có sheet CHỈ TIÊU.</span></div></div>';return}
  const o=KH.ct;
