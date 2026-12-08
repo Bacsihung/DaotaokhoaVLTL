@@ -987,12 +987,13 @@ const kprogress=(actual,target)=>Number(target)>0?(Number(actual)||0)/Number(tar
 function kremainingWorkdays(q,year,holidays){const qm=String(q).match(/\d+/);q=qm?Number(qm[0]):NaN;year=Number(year);if(!Number.isInteger(q)||q<1||q>4||!Number.isInteger(year))return 0;
  const start=Date.UTC(year,(q-1)*3,1),end=Date.UTC(year,q*3,0),today=kToday().split('-').map(Number),from=Math.max(start,Date.UTC(today[0],today[1]-1,today[2])),hol=new Set(holidays||[]);let n=0;
  for(let t=from;t<=end;t+=864e5){const d=new Date(t),wd=d.getUTCDay();if(wd!==0&&wd!==6&&!hol.has(d.toISOString().slice(0,10)))n++}return n}
-const kneed=(target,actual,units)=>units>0?Math.ceil(Math.max(0,(Number(target)||0)-(Number(actual)||0))/units):null;
+const kfixed=n=>Number(n).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const kneed=(target,actual,units)=>units>0?Math.max(0,(Number(target)||0)-(Number(actual)||0))/units:null;
 function kctBlock(title,b,remainingDays){if(!b)return'';const need=Number.isFinite(remainingDays),weeks=need?remainingDays/5:0,
  visit100=need?kneed(b.l100,b.luot,remainingDays):null,visit120=need?kneed(b.l120,b.luot,remainingDays):null,
  revenue100=need?kneed(b.d100,b.dt,weeks):null,revenue120=need?kneed((Number(b.d100)||0)*1.2,b.dt,weeks):null,
- needVisits=need?`<tr><td colspan="2"><small class="text-muted">Cần bình quân mỗi ngày còn lại (${remainingDays} ngày làm việc): ${visit100===null?'—':knf(visit100)+' lượt/ngày để đạt 100%'} · ${visit120===null?'—':knf(visit120)+' lượt/ngày để đạt 120%'}</small></td></tr>`:'',
- needRevenue=need?`<tr><td colspan="2"><small class="text-muted">Cần bình quân mỗi tuần làm việc (quy đổi 5 ngày; còn ${kfd(weeks)} tuần): ${revenue100===null?'—':knf(revenue100)+' đ/tuần để đạt 100%'} · ${revenue120===null?'—':knf(revenue120)+' đ/tuần để đạt 120%'}</small></td></tr>`:'';
+ needVisits=need?`<tr><td colspan="2"><small class="text-muted">Cần bình quân mỗi ngày còn lại (${remainingDays} ngày làm việc): ${visit100===null?'—':kfixed(visit100)+' lượt/ngày để đạt 100%'} · ${visit120===null?'—':kfixed(visit120)+' lượt/ngày để đạt 120%'}</small></td></tr>`:'',
+ needRevenue=need?`<tr><td colspan="2"><small class="text-muted">Cần bình quân mỗi tuần làm việc (quy đổi 5 ngày; còn ${kfd(weeks)} tuần): ${revenue100===null?'—':kfixed(revenue100)+' đ/tuần để đạt 100%'} · ${revenue120===null?'—':kfixed(revenue120)+' đ/tuần để đạt 120%'}</small></td></tr>`:'';
  return `<div class="k-cb mb-3"><div class="k-ctt"><h4 class="mb-2">${esc(title)}</h4></div><table class="table table-sm table-borderless mb-0" style="font-size:.8rem">
  <tr><td>Ngày làm việc</td><td class="text-right">${knf(b.days)}</td></tr><tr><td>Lượt (100%)</td><td class="text-right">${knf(b.l100)}</td></tr><tr><td>Lượt (120%)</td><td class="text-right">${knf(b.l120)}</td></tr>
  <tr><td>Đã thực hiện</td><td class="text-right font-weight-bold">${knf(b.luot)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pl100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.luot,b.l120))}</td></tr>${needVisits}
