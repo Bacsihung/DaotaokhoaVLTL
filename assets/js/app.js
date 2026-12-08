@@ -984,15 +984,24 @@ function kcard(def){const D=KH.d,key=def.k,inRoom=key&&!def.noStaff?D.people.fil
  return `<div class="k-room" ${def.a?`style="grid-area:${def.a}"`:''}><div class="k-rh"><b>${esc(def.l)}</b><span>${head}${head&&total?' · ':''}${total?total+' máy':''}</span></div><div class="k-rb">${staffHtml}</div>${ms.length?`<div class="k-rb k-mb">${ms.map(mch).join('')}</div>`:''}</div>`}
 const kbar=p=>`<div class="k-bar"><i style="width:${Math.min(100,(Number(p)||0)*100)}%"></i><span>${kpc(p)}</span></div>`;
 const kprogress=(actual,target)=>Number(target)>0?(Number(actual)||0)/Number(target):0;
-function kctBlock(title,b){if(!b)return'';return `<div class="k-cb mb-3"><div class="k-ctt"><h4 class="mb-2">${esc(title)}</h4></div><table class="table table-sm table-borderless mb-0" style="font-size:.8rem">
+function kremainingWorkdays(q,year,holidays){const qm=String(q).match(/\d+/);q=qm?Number(qm[0]):NaN;year=Number(year);if(!Number.isInteger(q)||q<1||q>4||!Number.isInteger(year))return 0;
+ const start=Date.UTC(year,(q-1)*3,1),end=Date.UTC(year,q*3,0),today=kToday().split('-').map(Number),from=Math.max(start,Date.UTC(today[0],today[1]-1,today[2])),hol=new Set(holidays||[]);let n=0;
+ for(let t=from;t<=end;t+=864e5){const d=new Date(t),wd=d.getUTCDay();if(wd!==0&&wd!==6&&!hol.has(d.toISOString().slice(0,10)))n++}return n}
+const kneed=(target,actual,units)=>units>0?Math.ceil(Math.max(0,(Number(target)||0)-(Number(actual)||0))/units):null;
+function kctBlock(title,b,remainingDays){if(!b)return'';const need=Number.isFinite(remainingDays),weeks=need?remainingDays/5:0,
+ visit100=need?kneed(b.l100,b.luot,remainingDays):null,visit120=need?kneed(b.l120,b.luot,remainingDays):null,
+ revenue100=need?kneed(b.d100,b.dt,weeks):null,revenue120=need?kneed((Number(b.d100)||0)*1.2,b.dt,weeks):null,
+ needVisits=need?`<tr><td colspan="2"><small class="text-muted">Cần bình quân mỗi ngày còn lại (${remainingDays} ngày làm việc): ${visit100===null?'—':knf(visit100)+' lượt/ngày để đạt 100%'} · ${visit120===null?'—':knf(visit120)+' lượt/ngày để đạt 120%'}</small></td></tr>`:'',
+ needRevenue=need?`<tr><td colspan="2"><small class="text-muted">Cần bình quân mỗi tuần làm việc (quy đổi 5 ngày; còn ${kfd(weeks)} tuần): ${revenue100===null?'—':knf(revenue100)+' đ/tuần để đạt 100%'} · ${revenue120===null?'—':knf(revenue120)+' đ/tuần để đạt 120%'}</small></td></tr>`:'';
+ return `<div class="k-cb mb-3"><div class="k-ctt"><h4 class="mb-2">${esc(title)}</h4></div><table class="table table-sm table-borderless mb-0" style="font-size:.8rem">
  <tr><td>Ngày làm việc</td><td class="text-right">${knf(b.days)}</td></tr><tr><td>Lượt (100%)</td><td class="text-right">${knf(b.l100)}</td></tr><tr><td>Lượt (120%)</td><td class="text-right">${knf(b.l120)}</td></tr>
- <tr><td>Đã thực hiện</td><td class="text-right font-weight-bold">${knf(b.luot)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pl100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.luot,b.l120))}</td></tr>
- <tr><td>Doanh thu 100%</td><td class="text-right">${knf(b.d100)}</td></tr><tr><td>Doanh thu 120%</td><td class="text-right">${knf((Number(b.d100)||0)*1.2)}</td></tr><tr><td>Đã thu</td><td class="text-right font-weight-bold">${knf(b.dt)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pd100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.dt,Number(b.d100)*1.2))}</td></tr></table></div>`}
+ <tr><td>Đã thực hiện</td><td class="text-right font-weight-bold">${knf(b.luot)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pl100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.luot,b.l120))}</td></tr>${needVisits}
+ <tr><td>Doanh thu 100%</td><td class="text-right">${knf(b.d100)}</td></tr><tr><td>Doanh thu 120%</td><td class="text-right">${knf((Number(b.d100)||0)*1.2)}</td></tr><tr><td>Đã thu</td><td class="text-right font-weight-bold">${knf(b.dt)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pd100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.dt,Number(b.d100)*1.2))}</td></tr>${needRevenue}</table></div>`}
 function krenderTarget(){const t=KH.d&&KH.d.target,el=$('#k-ct');if(!el)return;
  if(!t){el.innerHTML='<div class="card"><div class="card-body"><span class="k-none">Chưa có sheet CHỈ TIÊU.</span></div></div>';return}
- const o=KH.ct;
+ const o=KH.ct,remainingDays=kremainingWorkdays(t.quy,t.nam,KH.base&&KH.base.holidays);
  el.innerHTML=`<div class="card k-ctc"><button type="button" class="card-header k-cth" aria-expanded="${o}" aria-controls="k-ct-content" data-kct="1"><span><i class="fas fa-chart-line" aria-hidden="true"></i> Chỉ tiêu quý ${esc(t.quy)}/${esc(t.nam)}</span><span class="d-flex align-items-center" style="gap:12px"><span class="text-muted k-cts">Lượt ${kpc(t.q&&t.q.pl100)} · Doanh thu ${kpc(t.q&&t.q.pd100)}</span><i class="fas ${o?'fa-chevron-up':'fa-chevron-down'}" aria-hidden="true"></i></span></button>
-  <div id="k-ct-content" class="card-body"${o?'':' hidden'}><div class="row"><div class="col-md-6">${kctBlock('QUÝ '+t.quy,t.q)}</div><div class="col-md-6">${kctBlock(t.monthLabel||'Tháng hiện tại',t.m)}</div></div></div></div>`}
+  <div id="k-ct-content" class="card-body"${o?'':' hidden'}><div class="row"><div class="col-md-6">${kctBlock('QUÝ '+t.quy,t.q,remainingDays)}</div><div class="col-md-6">${kctBlock(t.monthLabel||'Tháng hiện tại',t.m)}</div></div></div></div>`}
 function krenderLate(){const L=KH.d.late,el=$('#k-late');if(!el)return;
  if(L===null){el.innerHTML='<span class="k-none">Chưa có sheet VÀO TRỄ RA SỚM.</span>';return}
  el.innerHTML=L.length?L.map(x=>{const p=KH.base.staff.find(s=>s.code===x.code),nm=p?(p.title?KTT[p.title]+' ':'')+p.name:x.code,badge=x.over?'bad':x.n>=x.lim?'warn':'ok';
