@@ -982,7 +982,7 @@ function kcard(def){const D=KH.d,key=def.k,inRoom=key&&!def.noStaff?D.people.fil
  staffHtml=def.noStaff?'<span class="k-none">Nhân sự dùng chung với P.6.216 (xem bên cạnh)</span>':inRoom.sort(sort).map(p=>kchip(p)).join('')+ghosts.sort(sort).map(p=>kchip(p,1)).join('')||'<span class="k-none">Không có ai</span>',
  head=def.noStaff?'':inRoom.length+' người';
  return `<div class="k-room" ${def.a?`style="grid-area:${def.a}"`:''}><div class="k-rh"><b>${esc(def.l)}</b><span>${head}${head&&total?' · ':''}${total?total+' máy':''}</span></div><div class="k-rb">${staffHtml}</div>${ms.length?`<div class="k-rb k-mb">${ms.map(mch).join('')}</div>`:''}</div>`}
-const kbar=p=>`<div class="k-bar"><i style="width:${Math.min(100,(Number(p)||0)*100)}%"></i><span>${kpc(p)}</span></div>`;
+const kbar=p=>`<div class="k-bar"><i style="width:${Math.min(100,(Number(p)||0)*100)}%"></i><span>${((Number(p)||0)*100).toLocaleString('vi-VN',{minimumFractionDigits:2,maximumFractionDigits:2})}%</span></div>`;
 const kprogress=(actual,target)=>Number(target)>0?(Number(actual)||0)/Number(target):0;
 function kremainingWorkdays(q,year,holidays){const qm=String(q).match(/\d+/);q=qm?Number(qm[0]):NaN;year=Number(year);if(!Number.isInteger(q)||q<1||q>4||!Number.isInteger(year))return 0;
  const start=Date.UTC(year,(q-1)*3,1),end=Date.UTC(year,q*3,0),today=kToday().split('-').map(Number),from=Math.max(start,Date.UTC(today[0],today[1]-1,today[2])),hol=new Set(holidays||[]);let n=0;
