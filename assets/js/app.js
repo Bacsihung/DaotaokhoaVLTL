@@ -983,15 +983,16 @@ function kcard(def){const D=KH.d,key=def.k,inRoom=key&&!def.noStaff?D.people.fil
  head=def.noStaff?'':inRoom.length+' người';
  return `<div class="k-room" ${def.a?`style="grid-area:${def.a}"`:''}><div class="k-rh"><b>${esc(def.l)}</b><span>${head}${head&&total?' · ':''}${total?total+' máy':''}</span></div><div class="k-rb">${staffHtml}</div>${ms.length?`<div class="k-rb k-mb">${ms.map(mch).join('')}</div>`:''}</div>`}
 const kbar=p=>`<div class="k-bar"><i style="width:${Math.min(100,(Number(p)||0)*100)}%"></i><span>${kpc(p)}</span></div>`;
+const kprogress=(actual,target)=>Number(target)>0?(Number(actual)||0)/Number(target):0;
 function kctBlock(title,b){if(!b)return'';return `<div class="k-cb mb-3"><div class="k-ctt"><h4 class="mb-2">${esc(title)}</h4></div><table class="table table-sm table-borderless mb-0" style="font-size:.8rem">
  <tr><td>Ngày làm việc</td><td class="text-right">${knf(b.days)}</td></tr><tr><td>Lượt (100%)</td><td class="text-right">${knf(b.l100)}</td></tr><tr><td>Lượt (120%)</td><td class="text-right">${knf(b.l120)}</td></tr>
- <tr><td>Đã thực hiện</td><td class="text-right font-weight-bold">${knf(b.luot)}</td></tr><tr><td colspan="2">${kbar(b.pl100)}</td></tr>
- <tr><td>Doanh thu 100%</td><td class="text-right">${knf(b.d100)}</td></tr><tr><td>Đã thu</td><td class="text-right font-weight-bold">${knf(b.dt)}</td></tr><tr><td colspan="2">${kbar(b.pd100)}</td></tr></table></div>`}
+ <tr><td>Đã thực hiện</td><td class="text-right font-weight-bold">${knf(b.luot)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pl100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.luot,b.l120))}</td></tr>
+ <tr><td>Doanh thu 100%</td><td class="text-right">${knf(b.d100)}</td></tr><tr><td>Đã thu</td><td class="text-right font-weight-bold">${knf(b.dt)}</td></tr><tr><td colspan="2"><small>Tiến độ 100%</small>${kbar(b.pd100)}<small>Tiến độ 120%</small>${kbar(kprogress(b.dt,Number(b.d100)*1.2))}</td></tr></table></div>`}
 function krenderTarget(){const t=KH.d&&KH.d.target,el=$('#k-ct');if(!el)return;
  if(!t){el.innerHTML='<div class="card"><div class="card-body"><span class="k-none">Chưa có sheet CHỈ TIÊU.</span></div></div>';return}
  const o=KH.ct;
- el.innerHTML=`<div class="card k-ctc"><div class="card-header k-cth" role="button" tabindex="0" aria-expanded="${o}" data-kct="1"><span><i class="fas fa-chart-line" aria-hidden="true"></i> Chỉ tiêu quý ${esc(t.quy)}/${esc(t.nam)}</span><span class="d-flex align-items-center" style="gap:12px"><span class="text-muted k-cts">Lượt ${kpc(t.q&&t.q.pl100)} · Doanh thu ${kpc(t.q&&t.q.pd100)}</span><i class="fas ${o?'fa-chevron-up':'fa-chevron-down'}" aria-hidden="true"></i></span></div>
-  ${o?`<div class="card-body"><div class="row"><div class="col-md-6">${kctBlock('QUÝ '+t.quy,t.q)}</div><div class="col-md-6">${kctBlock(t.monthLabel||'Tháng hiện tại',t.m)}</div></div></div>`:''}</div>`}
+ el.innerHTML=`<div class="card k-ctc"><button type="button" class="card-header k-cth" aria-expanded="${o}" aria-controls="k-ct-content" data-kct="1"><span><i class="fas fa-chart-line" aria-hidden="true"></i> Chỉ tiêu quý ${esc(t.quy)}/${esc(t.nam)}</span><span class="d-flex align-items-center" style="gap:12px"><span class="text-muted k-cts">Lượt ${kpc(t.q&&t.q.pl100)} · Doanh thu ${kpc(t.q&&t.q.pd100)}</span><i class="fas ${o?'fa-chevron-up':'fa-chevron-down'}" aria-hidden="true"></i></span></button>
+  <div id="k-ct-content" class="card-body"${o?'':' hidden'}><div class="row"><div class="col-md-6">${kctBlock('QUÝ '+t.quy,t.q)}</div><div class="col-md-6">${kctBlock(t.monthLabel||'Tháng hiện tại',t.m)}</div></div></div></div>`}
 function krenderLate(){const L=KH.d.late,el=$('#k-late');if(!el)return;
  if(L===null){el.innerHTML='<span class="k-none">Chưa có sheet VÀO TRỄ RA SỚM.</span>';return}
  el.innerHTML=L.length?L.map(x=>{const p=KH.base.staff.find(s=>s.code===x.code),nm=p?(p.title?KTT[p.title]+' ':'')+p.name:x.code,badge=x.over?'bad':x.n>=x.lim?'warn':'ok';
@@ -1061,8 +1062,7 @@ function kbind(){
   catch(e){res.innerHTML='';if(kbadPin(e))kkbox('e','Mật khẩu không đúng với sheet khoa. Bấm Phân tích lần nữa để nhập lại.');else kkbox('e',e.message)}
   finally{pb.disabled=false;pb.textContent='Phân tích'}};
  $('#k-undo').onclick=async()=>{$('#k-res').innerHTML='';try{const r=await kcall('webUndo',{pin:KH_PIN});kkbox('o','Đã hoàn tác '+r.n+' dòng vừa ghi (điều động / vào trễ - ra sớm).');audit('Điều hành khoa: hoàn tác lần ghi gần nhất');kload(true);toast('Đã hoàn tác')}catch(e){if(kbadPin(e))kkbox('e','Mật khẩu không đúng với sheet khoa.');else kkbox('e',e.message)}};
- view.addEventListener('click',e=>{const h=e.target.closest('[data-kct]');if(h){KH.ct=!KH.ct;krenderTarget()}});
- view.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-kct]')){e.preventDefault();KH.ct=!KH.ct;krenderTarget()}});
+ view.addEventListener('click',e=>{const h=e.target.closest('[data-kct]');if(h){const focused=document.activeElement===h;KH.ct=!KH.ct;krenderTarget();if(focused)$('#k-ct [data-kct]')?.focus({preventScroll:true})}});
  ksync()}
 R.khoa=async sec=>{
  if(!$('#k-kpi')){head('fa-clinic-medical','Điều hành khoa','Phân công nhân sự · máy móc · chỉ tiêu khoa VLTL – PHCN','<button type="button" class="btn btn-primary no-print" id="k-ab"><i class="fas fa-robot"></i> Trợ lý AI</button>');buildMenu();
