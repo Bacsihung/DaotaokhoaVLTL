@@ -1134,7 +1134,7 @@ function route(){const h=location.hash.replace(/^#\/?/,''),[path,qs]=h.split('?'
  if(p===''&&ROLE!=='hv'){location.hash='#/khoa';return}
  const m={'':()=>R.home(),noiquy:()=>R.rules(),phanphong:()=>R.rooms(),doituong:()=>R.subj(n(a)),kythuat:()=>R.tech(n(a),0,qs&&decodeURIComponent(qs.replace(/^q=/,''))),bangkiem:()=>R.bk(n(a)),ontap:()=>R.rev(n(a)),thi:()=>R.exam(n(a),n(b)),khoa:()=>a==='ds'?R.khoaList(b):R.khoa(a),daotao:()=>a==='ds'?R.stuList(b):R.admin(a),nghiphep:()=>R.leave(),diemdanh:()=>R.attend()};
  if(S.tm&&S.hash){if(location.hash===S.hash)return;if(!confirm('Bạn đang làm bài thi. Rời trang sẽ MẤT bài làm hiện tại và không được nộp. Bạn có chắc muốn rời?')){location.hash=S.hash;return}window.onbeforeunload=null}
- clearInterval(S.tm);S.tm=0;S.hash='';clearInterval(RTP);document.body.classList.remove('open');window.scrollTo(0,0);
+ clearInterval(S.tm);S.tm=0;S.hash='';clearInterval(RTP);document.body.classList.remove('open');if(!(p==='khoa'&&a&&a!=='ds'))window.scrollTo(0,0);
  buildMenu();const cur=p==='khoa'?'#/khoa/'+((a&&a!=='ds')?a:'tong-quan'):p==='daotao'?'#/daotao'+((a&&a!=='ds')?'/'+a:''):'#/'+p+(p==='doituong'?'/'+a:'');$$('#menu a').forEach(x=>x.classList.toggle('on',x.dataset.h===cur));
  try{Promise.resolve((m[p]||m[''])()).catch(showErr)}catch(e){showErr(e)}view.focus({preventScroll:true})}
 
