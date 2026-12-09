@@ -262,7 +262,7 @@ function secSync(id,el){const b=document.querySelector('[data-tg="'+id+'"]');if(
 function toggleSec(id){const el=document.getElementById('ad-'+id);if(!el)return;el.hidden=!el.hidden;const b=secSync(id,el);if(!el.hidden&&b)b.scrollIntoView({behavior:'smooth',block:'start'})}
 /* ===== Nhật ký thao tác (ai, làm gì, lúc nào) ===== */
 document.head.insertAdjacentHTML('beforeend','<style>.ad-sec{scroll-margin-top:84px}.sb-scroll a.sub{height:36px;padding-left:34px;font-size:13px}</style>');
-const AUD='vltl_audit',ADMIN_WHO='Quản trị viên (BS.CKI Trần Cồng Hùng)';
+const AUD='vltl_audit',ADMIN_WHO='Quản trị viên (BS.CKI Trần Công Hùng)';
 function audit(what,who){const e={t:new Date().toLocaleString('vi-VN'),w:who||(ADM?ADMIN_WHO:STF?'Nhân viên khoa':'Học viên'),a:what},L=LS(AUD,[]);L.push(e);SV(AUD,L.slice(-500));if(OK)api({action:'audit'},{entry:e}).catch(()=>{})}
 const scrollSec=id=>{const el=document.getElementById('ad-'+id);if(!el)return;if(el.hidden)el.hidden=false;const b=secSync(id,el);(HIDE_SEC.includes(id)&&b?b:el).scrollIntoView({behavior:'smooth',block:'start'})};
 function navSec(h){const parts=h.replace(/^#\/?/,'').split('/');if(parts[0]==='khoa')kscroll(parts[1]||'tong-quan');else if(parts[0]==='daotao'){const id=parts[1]||'tong-quan';HIDE_SEC.includes(id)?toggleSec(id):scrollSec(id)}}
