@@ -229,6 +229,7 @@ html.is-login .app-header,html.is-login .app-sidebar,html.is-login .app-main,htm
 .k-pill i{font-style:normal;font-size:.7rem;opacity:.85;font-weight:500;text-decoration:none}
 .k-pill:hover{transform:translateY(-1px);box-shadow:0 .2rem .5rem rgba(4,9,20,.15)}
 .k-pill.hit,.k-m1.hit{outline:2px solid var(--warn);outline-offset:1px}
+.tbl tr.search-hit>td{background:rgba(247,185,36,.15)}
 .k-m1{display:inline-flex;align-items:center;gap:.35rem;padding:.15rem .55rem;border-radius:6px;font-size:.78rem;background:var(--card);border:1px solid var(--bd);margin:2px;transition:transform .12s,box-shadow .12s}
 .k-m1::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex-shrink:0}
 .k-m1.warn::before{background:var(--warn)}.k-m1.bad::before{background:var(--no)}.k-m1.off::before{background:var(--sec)}
