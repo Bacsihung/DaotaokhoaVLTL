@@ -104,6 +104,7 @@ function openEntitySearch(kind,value){
  location.hash=target
 }
 qr.addEventListener('click',e=>{const a=e.target.closest('a[data-search-kind]');if(a){e.preventDefault();openEntitySearch(a.dataset.searchKind,a.dataset.searchValue||'')}qr.hidden=true;q.value=''});
+document.addEventListener('click',e=>{if(!e.target.closest('#qres'))clearKSearch()});
 
 /* ===== Drive / PDF ===== */
 const inSubj=(f,si)=>f.path.some(x=>{const n=' '+nz(x)+' ';return n.includes(' '+['bac si','cu nhan','y si','khac'][si]+' ')||(si===1&&(n.includes(' ky thuat vien ')||n.includes(' ktv ')))});
@@ -1047,7 +1048,8 @@ function krender(){const D=KH.d,c=kcounts(D);
  ksearch();ksync()}
 function ksync(){const d=$('#k-d');if(d)d.value=KH.view.iso;const bs=$('#k-bs'),bc=$('#k-bc');if(bs){bs.className='btn '+(KH.view.s==='Sáng'?'btn-primary':'btn-soft');bc.className='btn '+(KH.view.s==='Chiều'?'btn-primary':'btn-soft')}
  const ab=$('#k-ab');if(ab)ab.classList.toggle('active',KH.ai)}
-function ksearch(query=''){const q=String(query||'').trim().toLowerCase();let first=null;
+function clearKSearch(){$$('.k-pill.hit,.k-m1.hit,.k-room.hit',view).forEach(e=>e.classList.remove('hit'))}
+function ksearch(query=''){clearKSearch();const q=String(query||'').trim().toLowerCase();let first=null;
  $$('.k-pill,.k-m1',view).forEach(e=>{const h=q&&(e.dataset.q||'').includes(q);e.classList.toggle('hit',!!h);if(h&&!first)first=e});
  $$('.k-room',view).forEach(r=>r.classList.toggle('hit',!!r.querySelector('.hit')));if(first&&q.length>1)first.scrollIntoView({block:'center',behavior:'smooth'})}
 const KSEC={'tong-quan':'k-top',vang:'k-sec-absent',tre:'k-sec-late',chitieu:'k-sec-chitieu',phong:'k-sec-phong'};
@@ -1157,6 +1159,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.
 function showErr(e){console.error(e);view.innerHTML=`<div class="alert alert-danger"><b>Lỗi hiển thị:</b> ${esc(e&&e.message||e)}<br><small>Nhấn Ctrl+F5 để tải lại. Nếu vẫn lỗi, chụp dòng này gửi người phát triển.</small></div>`}
 function route(){const h=location.hash.replace(/^#\/?/,''),[path,qs]=h.split('?'),[p0,a,b]=path.split('/'),n=v=>v===undefined?0:+v;
  if(!ROLE){showLogin();return}
+ clearKSearch();
  const p=p0==='quantri'?'daotao':p0;
  if(!allowed(p)){toast('Bạn không có quyền vào trang này',1);location.hash=ROLE==='hv'?'#/':'#/khoa';return}
  if(p===''&&ROLE!=='hv'){location.hash='#/khoa';return}
